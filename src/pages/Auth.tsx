@@ -2,7 +2,9 @@ import { Banner, Button, Input, Link, Loader, Text } from '@cloudflare/kumo'
 import { WarningCircleIcon } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect } from 'react'
+import { MfaStep } from '../components/TwoFactor'
 import { AuthCard, AuthLogo } from '../components/AuthCard'
 import { GoogleIcon } from '../components/GoogleIcon'
 import { PasswordInput } from '../components/PasswordInput'
@@ -46,7 +48,8 @@ function GoogleButton() {
 
 /** Pola halaman masuk/daftar sama seperti routerku-fe, branding KukerHub. */
 function AuthForm({ mode }: { mode: 'login' | 'register' }) {
-  const { login, register } = useAuth()
+  const { login, register, acceptToken } = useAuth()
+  const [mfaToken, setMfaToken] = useState<string | null>(null)
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -67,8 +70,10 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     setBusy(true)
     setError(null)
     try {
-      if (isLogin) await login(email, password)
-      else await register(email, password, name)
+      if (isLogin) {
+        const step = await login(email, password)
+        if (step) { setPassword(''); setMfaToken(step.mfa_token); return }
+      } else await register(email, password, name)
       navigate((location.state as { from?: string } | null)?.from ?? '/overview', { replace: true })
     } catch (err) {
       setError(err)
@@ -77,6 +82,13 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     }
   }
 
+  if (mfaToken) {
+    return (
+      <AuthCard footer={<Button variant="ghost" size="sm" onClick={() => setMfaToken(null)}>Kembali</Button>}>
+        <MfaStep mfaToken={mfaToken} onSession={(token) => { acceptToken(token); navigate('/overview', { replace: true }) }} />
+      </AuthCard>
+    )
+  }
   const registrationClosed = !isLogin && methods && !methods.registration
   const showEmailForm = isLogin || (methods?.email_password ?? true)
   const showGoogle = !!methods?.google && !registrationClosed
@@ -178,5 +190,43 @@ export function ForgotPassword() {
         </form>
       )}
     </AuthCard>
+  )
+}
+
+/** Landing setelah login Google: backend menaruh token sesi di fragment URL. */
+export function AuthCallback() {
+  const { acceptToken, me, loading } = useAuth()
+  const navigate = useNavigate()
+  const [hash] = useState(() => {
+    const started = Number(sessionStorage.getItem('google-signin-pending') ?? 0)
+    sessionStorage.removeItem('google-signin-pending')
+    return Date.now() - started < 10 * 60 * 1000 ? new URLSearchParams(window.location.hash.slice(1)) : new URLSearchParams()
+  })
+  const [token] = useState(() => hash.get('token'))
+  const [mfaToken] = useState(() => hash.get('mfa'))
+  const [accepted, setAccepted] = useState(false)
+  useEffect(() => {
+    if (token) {
+      acceptToken(token)
+      setAccepted(true)
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token])
+  if (mfaToken && !token) {
+    return (
+      <AuthCard>
+        <MfaStep mfaToken={mfaToken} onSession={(t) => { acceptToken(t); navigate('/overview', { replace: true }) }} />
+      </AuthCard>
+    )
+  }
+  if (!token) return <Navigate to="/login?error=google_failed" replace />
+  if (me) return <Navigate to="/overview" replace />
+  if (accepted && !loading) return <Navigate to="/login?error=google_failed" replace />
+  return (
+    <div className="flex flex-col items-center gap-3 py-24">
+      <Loader size="lg" />
+      <Text variant="secondary">Sedang masuk…</Text>
+    </div>
   )
 }

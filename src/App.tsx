@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout, AuthLayout } from './components/Layout'
 import { useAuth } from './lib/auth'
 import { BrandingHead } from './lib/branding'
-import { ForgotPassword, Login, Register } from './pages/Auth'
+import { AuthCallback, ForgotPassword, Login, Register } from './pages/Auth'
 
 const Overview = lazy(() => import('./pages/Overview'))
 const Order = lazy(() => import('./pages/Order'))
@@ -53,6 +53,7 @@ export default function App() {
         <Route element={<AuthLayout />}>
           <Route path="login" element={<GuestOnly><Login /></GuestOnly>} />
           <Route path="register" element={<GuestOnly><Register /></GuestOnly>} />
+          <Route path="auth/callback" element={<AuthCallback />} />
           <Route path="forgot-password" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
         </Route>
         <Route element={<RequireAuth><AppLayout /></RequireAuth>}>

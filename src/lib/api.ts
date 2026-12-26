@@ -15,7 +15,7 @@ export class ApiError extends Error {
   }
 }
 
-export interface Me { id: string; email: string; name: string }
+export interface Me { id: string; email: string; name: string; created_at?: string; mfa_enabled?: boolean; has_password?: boolean; google_linked?: boolean }
 export type ServiceType = 'hosting' | 'nat-vps' | 'vps'
 export interface Plan {
   id: string; type: ServiceType; name: string; price_rupiah: number; specs: string
@@ -74,9 +74,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   })
   const body = await res.json().catch(() => null)
   if (!res.ok) {
-    if (res.status === 401) tokenStore.clear()
+    if (res.status === 401 && token && !path.startsWith('/auth/') && !path.startsWith('/kukerhub/auth/')) tokenStore.clear()
     throw new ApiError(res.status, body?.error?.message ?? res.statusText)
   }
   return body as T
 }
 export const post = <T>(path: string, data: unknown) => api<T>(path, { method: 'POST', body: JSON.stringify(data) })
+export const put = <T>(path: string, data: unknown) => api<T>(path, { method: 'PUT', body: JSON.stringify(data) })
+export const del = <T>(path: string, data?: unknown) => api<T>(path, { method: 'DELETE', body: data ? JSON.stringify(data) : undefined })
