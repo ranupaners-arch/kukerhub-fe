@@ -5,7 +5,7 @@ import { api, post, tokenStore, type Me } from './api'
 interface AuthCtx {
   me: Me | undefined
   loading: boolean
-  login: (email: string, password: string) => Promise<{ mfa_token: string } | null>
+  login: (email: string, password: string) => Promise<{ mfa_token: string; mfa_setup_required?: boolean } | null>
   acceptToken: (token: string) => void
   register: (email: string, password: string, name: string) => Promise<void>
   logout: () => void
@@ -25,8 +25,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     me,
     loading: !!token && isLoading,
     login: async (email, password) => {
-      const res = await post<{ token?: string; mfa_required?: boolean; mfa_token?: string }>('/kukerhub/auth/login', { email, password })
-      if (res.mfa_required && res.mfa_token) return { mfa_token: res.mfa_token }
+      const res = await post<{ token?: string; mfa_required?: boolean; mfa_setup_required?: boolean; mfa_token?: string }>('/kukerhub/auth/login', { email, password })
+      if (res.mfa_required && res.mfa_token) return { mfa_token: res.mfa_token, mfa_setup_required: res.mfa_setup_required }
       accept(res.token!)
       return null
     },

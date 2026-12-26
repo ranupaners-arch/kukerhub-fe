@@ -7,6 +7,7 @@ import { TwoFactorPanel } from '../components/TwoFactor'
 import { ErrorBanner, PageHeader, Panel } from '../components/ui'
 import { api, del, post, put } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { listPasskeys, passkeySupported, registerPasskey } from '../lib/passkey'
 import { useColorMode } from '../lib/theme'
 
 const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
@@ -110,6 +111,76 @@ function PasswordPanel() {
 
 interface Session { id: string; created_at: string; expires_at: string; current: boolean }
 
+
+function PasskeyPanel() {
+  const { me } = useAuth()
+  const qc = useQueryClient()
+  const { data } = useQuery({ queryKey: ['passkeys'], queryFn: listPasskeys })
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  if (!me) return null
+  const enabled = data?.enabled ?? me.policy?.passkey_login ?? true
+  const add = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await registerPasskey(name.trim() || 'Passkey')
+      setName('')
+      await qc.invalidateQueries({ queryKey: ['passkeys'] })
+      await qc.invalidateQueries({ queryKey: ['me'] })
+    } catch (err) {
+      if ((err as { name?: string })?.name !== 'NotAllowedError') setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const remove = async (id: string) => {
+    setBusy(true)
+    try {
+      await del(`/me/passkeys/${encodeURIComponent(id)}`)
+      await qc.invalidateQueries({ queryKey: ['passkeys'] })
+      await qc.invalidateQueries({ queryKey: ['me'] })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Panel title="Passkey">
+      <div className="space-y-3">
+        <Text variant="secondary" size="sm">
+          {enabled
+            ? 'Masuk tanpa password memakai sidik jari, wajah, atau PIN perangkat.'
+            : 'Passkey sedang dimatikan admin untuk akun ini.'}
+        </Text>
+        {(data?.items ?? []).map((p) => (
+          <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span>
+              {p.name}
+              <span className="block text-kumo-subtle">
+                Terdaftar {fmtDate(p.created_at)}
+                {p.last_used_at ? ` · terakhir dipakai ${fmtDate(p.last_used_at)}` : ''}
+                {p.backed_up ? ' · tersinkron' : ''}
+              </span>
+            </span>
+            <Button variant="secondary" size="sm" loading={busy} onClick={() => remove(p.id)}>Hapus</Button>
+          </div>
+        ))}
+        {enabled && passkeySupported() && (
+          <div className="flex flex-wrap items-end gap-3">
+            <Input label="Nama passkey" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="HP saya" />
+            <Button variant="primary" loading={busy} onClick={add}>Tambah passkey</Button>
+          </div>
+        )}
+        {enabled && !passkeySupported() && (
+          <Text variant="secondary" size="sm">Perangkat atau browser ini belum mendukung passkey.</Text>
+        )}
+        <ErrorBanner error={error} />
+      </div>
+    </Panel>
+  )
+}
+
 function SessionsPanel() {
   const qc = useQueryClient()
   const { data } = useQuery({ queryKey: ['sessions'], queryFn: () => api<{ items: Session[] }>('/me/sessions') })
@@ -151,6 +222,7 @@ function SessionsPanel() {
 interface Prefs { low_balance_alert: boolean; low_balance_threshold_nano: number | null; default_threshold_nano: number }
 
 function NotificationsPanel() {
+  const { me } = useAuth()
   const qc = useQueryClient()
   const { data } = useQuery({ queryKey: ['notifications'], queryFn: () => api<Prefs>('/me/notifications') })
   const [busy, setBusy] = useState(false)
@@ -164,6 +236,7 @@ function NotificationsPanel() {
       setBusy(false)
     }
   }
+  if (me?.policy && !me.policy.notifications) return null
   return (
     <Panel title="Notifikasi">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -245,6 +318,7 @@ export default function Settings() {
         <ProfilePanel />
         <PasswordPanel />
         <TwoFactorPanel />
+        <PasskeyPanel />
         <SessionsPanel />
         <NotificationsPanel />
         <AppearancePanel />

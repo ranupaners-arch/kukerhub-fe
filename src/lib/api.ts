@@ -15,7 +15,8 @@ export class ApiError extends Error {
   }
 }
 
-export interface Me { id: string; email: string; name: string; created_at?: string; mfa_enabled?: boolean; has_password?: boolean; google_linked?: boolean }
+export interface AuthPolicy { google_login: boolean; passkey_login: boolean; mfa_required: boolean; registration: boolean; notifications: boolean }
+export interface Me { id: string; email: string; name: string; created_at?: string; mfa_enabled?: boolean; has_password?: boolean; google_linked?: boolean; passkeys?: number; policy?: AuthPolicy }
 export type ServiceType = 'hosting' | 'nat-vps' | 'vps'
 export interface Plan {
   id: string; type: ServiceType; name: string; price_rupiah: number; specs: string

@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useEffect } from 'react'
-import { MfaStep } from '../components/TwoFactor'
+import { MfaSetupStep, MfaStep } from '../components/TwoFactor'
+import { loginWithPasskey, passkeySupported } from '../lib/passkey'
 import { AuthCard, AuthLogo } from '../components/AuthCard'
 import { GoogleIcon } from '../components/GoogleIcon'
 import { PasswordInput } from '../components/PasswordInput'
@@ -13,7 +14,7 @@ import { api, post } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useBranding } from '../lib/branding'
 
-interface AuthMethods { email_password: boolean; registration: boolean; google: boolean; turnstile_site_key: string | null }
+interface AuthMethods { email_password: boolean; registration: boolean; google: boolean; passkey?: boolean; turnstile_site_key: string | null }
 
 const GOOGLE_ERRORS: Record<string, string> = {
   google_cancelled: 'Login Google dibatalkan.',
@@ -46,10 +47,41 @@ function GoogleButton() {
   )
 }
 
+function PasskeyButton({ onMfa, onError }: { onMfa: (token: string, setup: boolean) => void; onError: (e: unknown) => void }) {
+  const { acceptToken } = useAuth()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  if (!passkeySupported()) return null
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      className="w-full justify-center"
+      loading={busy}
+      onClick={async () => {
+        setBusy(true)
+        try {
+          const res = await loginWithPasskey()
+          if (res.mfa_required && res.mfa_token) { onMfa(res.mfa_token, !!res.mfa_setup_required); return }
+          acceptToken(res.token!)
+          navigate('/overview', { replace: true })
+        } catch (err) {
+          if ((err as { name?: string })?.name !== 'NotAllowedError') onError(err)
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      Masuk dengan passkey
+    </Button>
+  )
+}
+
 /** Pola halaman masuk/daftar sama seperti routerku-fe, branding KukerHub. */
 function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const { login, register, acceptToken } = useAuth()
   const [mfaToken, setMfaToken] = useState<string | null>(null)
+  const [mfaSetup, setMfaSetup] = useState(false)
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -72,7 +104,7 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     try {
       if (isLogin) {
         const step = await login(email, password)
-        if (step) { setPassword(''); setMfaToken(step.mfa_token); return }
+        if (step) { setPassword(''); setMfaSetup(!!step.mfa_setup_required); setMfaToken(step.mfa_token); return }
       } else await register(email, password, name)
       navigate((location.state as { from?: string } | null)?.from ?? '/overview', { replace: true })
     } catch (err) {
@@ -85,13 +117,16 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   if (mfaToken) {
     return (
       <AuthCard footer={<Button variant="ghost" size="sm" onClick={() => setMfaToken(null)}>Kembali</Button>}>
-        <MfaStep mfaToken={mfaToken} onSession={(token) => { acceptToken(token); navigate('/overview', { replace: true }) }} />
+        {mfaSetup
+          ? <MfaSetupStep mfaToken={mfaToken} onSession={(token) => { acceptToken(token); navigate('/overview', { replace: true }) }} />
+          : <MfaStep mfaToken={mfaToken} onSession={(token) => { acceptToken(token); navigate('/overview', { replace: true }) }} />}
       </AuthCard>
     )
   }
   const registrationClosed = !isLogin && methods && !methods.registration
   const showEmailForm = isLogin || (methods?.email_password ?? true)
   const showGoogle = !!methods?.google && !registrationClosed
+  const showPasskey = isLogin && !!methods?.passkey
 
   const footer = isLogin
     ? methods?.registration !== false && <Text variant="secondary" size="sm">Belum punya akun? <Link href="/register">Daftar</Link></Text>
@@ -115,7 +150,8 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         ) : (
           <>
             {showGoogle && <GoogleButton />}
-            {showGoogle && showEmailForm && (
+            {showPasskey && <PasskeyButton onMfa={(token, setup) => { setMfaSetup(setup); setMfaToken(token) }} onError={setError} />}
+            {(showGoogle || showPasskey) && showEmailForm && (
               <div className="flex items-center gap-3 text-xs uppercase text-kumo-subtle">
                 <span className="h-px flex-1 bg-kumo-hairline" />
                 atau
@@ -204,6 +240,7 @@ export function AuthCallback() {
   })
   const [token] = useState(() => hash.get('token'))
   const [mfaToken] = useState(() => hash.get('mfa'))
+  const [mfaSetup] = useState(() => hash.get('mfa_setup') === '1')
   const [accepted, setAccepted] = useState(false)
   useEffect(() => {
     if (token) {
@@ -216,7 +253,9 @@ export function AuthCallback() {
   if (mfaToken && !token) {
     return (
       <AuthCard>
-        <MfaStep mfaToken={mfaToken} onSession={(t) => { acceptToken(t); navigate('/overview', { replace: true }) }} />
+        {mfaSetup
+          ? <MfaSetupStep mfaToken={mfaToken} onSession={(t) => { acceptToken(t); navigate('/overview', { replace: true }) }} />
+          : <MfaStep mfaToken={mfaToken} onSession={(t) => { acceptToken(t); navigate('/overview', { replace: true }) }} />}
       </AuthCard>
     )
   }

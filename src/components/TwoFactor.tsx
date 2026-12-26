@@ -82,6 +82,66 @@ export function MfaStep({ mfaToken, onSession }: { mfaToken: string; onSession: 
   )
 }
 
+/** MFA wajib tapi belum aktif: setup authenticator dulu sebelum masuk. */
+export function MfaSetupStep({ mfaToken, onSession }: { mfaToken: string; onSession: (token: string) => void }) {
+  const [setup, setSetup] = useState<SetupInfo | null>(null)
+  const [code, setCode] = useState('')
+  const [codes, setCodes] = useState<string[] | null>(null)
+  const [token, setToken] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const start = async () => {
+    setBusy(true); setError(null)
+    try { setSetup(await post<SetupInfo>('/auth/mfa/setup', { mfa_token: mfaToken })) }
+    catch (err) { setError(err) } finally { setBusy(false) }
+  }
+  const enable = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); setError(null)
+    try {
+      const res = await post<{ token: string; recovery_codes?: string[] }>('/auth/mfa/verify', { mfa_token: mfaToken, code })
+      setToken(res.token)
+      if (res.recovery_codes?.length) setCodes(res.recovery_codes)
+      else onSession(res.token)
+    } catch (err) { setError(err) } finally { setBusy(false) }
+  }
+  if (codes && token) {
+    return (
+      <div className="space-y-4">
+        <RecoveryCodes codes={codes} />
+        <Button variant="primary" className="w-full justify-center" onClick={() => onSession(token)}>Lanjut masuk</Button>
+      </div>
+    )
+  }
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col items-center gap-2 text-center">
+        <ShieldCheckIcon className="size-10 text-kumo-brand" />
+        <Text variant="heading" size="lg" as="h1">Verifikasi dua langkah wajib</Text>
+        <Text variant="secondary" size="sm">Aktifkan authenticator untuk akun ini sebelum masuk.</Text>
+      </div>
+      {!setup ? (
+        <Button variant="primary" loading={busy} className="w-full justify-center" onClick={start}>Mulai pengaturan</Button>
+      ) : (
+        <form onSubmit={enable} className="space-y-4">
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-kumo-default">
+            <li>Buka aplikasi authenticator (Google Authenticator, Authy, 1Password).</li>
+            <li>Tambahkan akun manual dengan kunci di bawah, akun {setup.account}.</li>
+            <li>Masukkan kode 6 digit yang muncul.</li>
+          </ol>
+          <div className="space-y-1 text-center">
+            <Text variant="secondary" size="xs">Kunci manual</Text>
+            <ClipboardText text={setup.secret} />
+          </div>
+          <CodeInput value={code} onChange={setCode} />
+          <ErrorBanner error={error} />
+          <Button type="submit" variant="primary" loading={busy} className="w-full justify-center">Verifikasi dan masuk</Button>
+        </form>
+      )}
+      {!setup && <ErrorBanner error={error} />}
+    </div>
+  )
+}
+
 /** Panel Pengaturan: aktifkan/nonaktifkan verifikasi dua langkah. */
 export function TwoFactorPanel() {
   const { me } = useAuth()
@@ -168,7 +228,10 @@ export function TwoFactorPanel() {
             </div>
           </form>
         )}
-        {me.mfa_enabled && (
+        {me.mfa_enabled && me.policy?.mfa_required && (
+          <Text variant="secondary" size="sm">Verifikasi dua langkah wajib untuk akun ini.</Text>
+        )}
+        {me.mfa_enabled && !me.policy?.mfa_required && (
           <form onSubmit={disable} className="space-y-4">
             <div className="grid items-start gap-4 md:grid-cols-2">
               {me.has_password && (
