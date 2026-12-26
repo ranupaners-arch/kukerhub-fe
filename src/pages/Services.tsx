@@ -29,7 +29,7 @@ export function Domains() {
   if (error || !data) return <ErrorBanner error={error ?? new Error('Data tidak tersedia')} />
   return (
     <>
-      <PageHeader title="Domain" description="Domain yang terhubung ke layananmu." />
+      <PageHeader title="Domain" description="Domain, masa aktif, dan layanan yang terhubung. Nameserver dan DNS ada di detail layanan." />
       <Panel>
         {data.items.length ? (
           <ul className="divide-y divide-kumo-hairline">
@@ -40,6 +40,7 @@ export function Domains() {
                 </span>
                 <StatusBadge status={x.status} />
                 <span className="text-sm whitespace-nowrap text-kumo-subtle">Sampai {tgl(x.expires_at)}</span>
+                <Link className="text-sm text-kumo-link underline" to={`/services/${x.service_id}`}>Kelola layanan</Link>
               </li>
             ))}
           </ul>

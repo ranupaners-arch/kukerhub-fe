@@ -8,7 +8,7 @@ export default function Settings() {
   const navigate = useNavigate()
   return (
     <>
-      <PageHeader title="Akun" description="Data akun pelanggan KukerHub." />
+      <PageHeader title="Pengaturan" description="Profil, keamanan, dan notifikasi akun." />
       <Panel title="Profil">
         <dl className="space-y-3 text-sm">
           <div className="flex justify-between gap-4"><dt className="text-kumo-subtle">Nama</dt><dd className="font-medium">{me?.name || '—'}</dd></div>
@@ -18,8 +18,17 @@ export default function Settings() {
         <div className="mt-5">
           <Button variant="secondary" onClick={() => { logout(); navigate('/login') }}>Keluar</Button>
         </div>
-        <Text variant="secondary" size="sm">Ganti password dan data lain lewat tiket support untuk sementara.</Text>
       </Panel>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Panel title="Keamanan">
+          <Text variant="secondary" size="sm">Password akun, verifikasi dua langkah, dan sesi login.</Text>
+          <div className="mt-4"><Button variant="secondary" disabled>Ganti password</Button></div>
+          <Text variant="secondary" size="sm">Untuk sementara ganti password lewat tiket support.</Text>
+        </Panel>
+        <Panel title="Notifikasi">
+          <Text variant="secondary" size="sm">Pengingat jatuh tempo, tagihan baru, dan balasan tiket dikirim ke email akun.</Text>
+        </Panel>
+      </div>
     </>
   )
 }

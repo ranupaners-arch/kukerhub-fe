@@ -20,7 +20,9 @@ export function ServiceCard({ s }: { s: Service }) {
         <Text variant="secondary" size="sm">{s.plan ? `${s.plan.name} · ${s.plan.specs}` : '—'}</Text>
         {s.domains.length > 0 && <p className="flex flex-wrap gap-1.5">{s.domains.map((x) => <span key={x} className="rounded-full bg-kumo-tint px-2.5 py-0.5 text-xs font-medium">{x}</span>)}</p>}
         <Text variant="secondary" size="sm">Mulai {tgl(s.start_date)} · Jatuh tempo <b className="text-kumo-strong">{tgl(s.due_date)}</b></Text>
+        {(s.ip_address || s.nat_host) && <Text variant="secondary" size="sm">{s.type === 'nat-vps' ? `NAT ${s.nat_host ?? s.ip_address}${s.ssh_port ? `:${s.ssh_port}` : ''}` : `IP ${s.ip_address}`}{s.os ? ` · ${s.os}` : ''}</Text>}
         {s.status === 'pending' && <Text variant="secondary" size="sm">Aktif setelah tagihan lunas. <Link className="text-kumo-link underline" to="/billing">Bayar tagihan</Link></Text>}
+        <div><Link to={`/services/${s.id}`}><Button size="sm" variant="secondary">Kelola layanan</Button></Link></div>
       </div>
     </Panel>
   )

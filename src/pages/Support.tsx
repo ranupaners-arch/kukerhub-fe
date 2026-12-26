@@ -35,7 +35,7 @@ export default function Support() {
   if (error || !data) return <ErrorBanner error={error ?? new Error('Data tidak tersedia')} />
   return (
     <>
-      <PageHeader title="Support" description="Tanya atau laporkan kendala layananmu." />
+      <PageHeader title="Tiket Support" description="Tanya atau laporkan kendala layananmu." />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="space-y-4">
           {data.items.length ? data.items.map((t) => (

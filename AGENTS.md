@@ -1,12 +1,12 @@
 # AGENTS.md — aturan untuk coding agent
 
-Repo ini dashboard pelanggan **KukerHub**: pesan hosting / VPS NAT / VPS reguler, bayar QRIS, pantau layanan, domain, kuota, tagihan, dan tiket support. Fork dari routerku-fe. Repo ini **PUBLIC**.
+Repo ini dashboard pelanggan **KukerHub**: pesan hosting / VPS NAT / VPS reguler, bayar QRIS, pantau layanan, detail akses server, domain, kuota, tagihan, saldo, afiliasi, dan tiket support. Fork dari routerku-fe. Repo ini **PUBLIC**.
 
 ## Peta repo
 
 | Path | Isi |
 | --- | --- |
-| `src/pages/` | Halaman: Ringkasan, Pesan Layanan, Layanan Saya, Domain, Kuota & Pemakaian, Tagihan, Support, Akun, Auth |
+| `src/pages/` | Halaman: Ringkasan, Pesan Layanan, Layanan Saya, Detail Layanan, Domain, Kuota & Pemakaian, Tagihan, Saldo, Afiliasi, Tiket Support, Pengaturan, Auth |
 | `src/components/Layout.tsx` | Shell sidebar + header, menu KukerHub |
 | `src/components/ui.tsx` | Logo, header halaman, panel, badge status, meter kuota, grafik pemakaian |
 | `src/lib/api.ts` | Klien API `/api/kukerhub/*` + data contoh mode demo (`?demo=1`) |

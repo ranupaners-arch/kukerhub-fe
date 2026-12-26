@@ -29,6 +29,10 @@ export interface CatalogType { id: ServiceType; label: string; description: stri
 export interface Service {
   id: string; label: string; type: ServiceType; status: string
   start_date: string; due_date: string; plan: Plan | null; domains: string[]; sample?: boolean
+  hostname?: string | null; ip_address?: string | null; ipv6_address?: string | null
+  nat_host?: string | null; nat_ports?: number[]; ssh_port?: number | null
+  username?: string | null; initial_password?: string | null; os?: string | null
+  location?: string | null; panel_url?: string | null; nameservers?: string[]
 }
 export interface Domain { id: string; domain: string; status: string; expires_at: string | null; service_id: string }
 export interface Invoice {
@@ -44,7 +48,7 @@ export interface UsageService {
 }
 export interface Dashboard {
   customer: Me
-  stats: { active_services: number; domains: number; unpaid_invoices: number; unpaid_amount_rupiah: number; open_tickets: number; next_due_date: string | null }
+  stats: { active_services: number; domains: number; unpaid_invoices: number; unpaid_amount_rupiah: number; open_tickets: number; next_due_date: string | null; balance_rupiah?: number }
   services: Service[]
   usage: { services: UsageService[] }
   invoices: Invoice[]
@@ -54,6 +58,16 @@ export interface Ticket {
   messages: { author: string; body: string; created_at: string }[]
 }
 export interface OrderResult { service: Service; domain: Domain | null; invoice: Invoice }
+export interface Wallet {
+  balance_rupiah: number
+  transactions: { id: string; amount_rupiah: number; kind: string; notes: string; created_at: string }[]
+}
+export interface Affiliate {
+  code: string; link: string; clicks: number; signups: number; commission_rupiah: number
+  pending_rupiah: number; paid_rupiah: number
+  referrals: { id: string; customer: string; service: string; commission_rupiah: number; status: string; created_at: string }[]
+}
+export interface ServiceActionResult { ok: boolean; message: string }
 export interface QrisResult { configured: boolean; reused: boolean; environment: string; payment_link_url: string | null; amount_rupiah: number; message?: string }
 
 // ---- data contoh untuk preview ----
@@ -72,8 +86,9 @@ export const DEMO_PLANS: Plan[] = [
 const demoState = {
   customer: { id: 'demo', email: 'contoh@email.id', name: 'Pelanggan Contoh' } as Me,
   services: [
-    { id: 's1', label: 'Website utama', type: 'hosting', status: 'active', start_date: d(-64), due_date: d(12), plan: DEMO_PLANS[1], domains: ['contoh-bisnis.id'] },
-    { id: 's2', label: 'Bot Telegram', type: 'nat-vps', status: 'active', start_date: d(-30), due_date: d(26), plan: DEMO_PLANS[3], domains: [] },
+    { id: 's1', label: 'Website utama', type: 'hosting', status: 'active', start_date: d(-64), due_date: d(12), plan: DEMO_PLANS[1], domains: ['contoh-bisnis.id'], hostname: 'contoh-bisnis.id', ip_address: '103.0.113.10', username: 'contohbi', initial_password: 'contoh-password-hosting', os: 'CloudLinux 9', location: 'Jakarta', panel_url: 'https://panel.contoh.id', nameservers: ['ns1.kukerhub.id', 'ns2.kukerhub.id'] },
+    { id: 's2', label: 'Bot Telegram', type: 'nat-vps', status: 'active', start_date: d(-30), due_date: d(26), plan: DEMO_PLANS[3], domains: [], hostname: 'bot-telegram', nat_host: 'nat1.kukerhub.id', ip_address: '103.0.113.20', ipv6_address: '2001:db8::20', nat_ports: [20101, 20102, 20103, 20104, 20105], ssh_port: 20101, username: 'root', initial_password: 'contoh-password-vps', os: 'Debian 13', location: 'Jakarta' },
+    { id: 's3', label: 'Server aplikasi', type: 'vps', status: 'active', start_date: d(-15), due_date: d(45), plan: DEMO_PLANS[6], domains: ['app.contoh.id'], hostname: 'app.contoh.id', ip_address: '103.0.113.30', ipv6_address: '2001:db8::30', ssh_port: 22, username: 'root', initial_password: 'contoh-password-vps', os: 'Ubuntu 24.04', location: 'Jakarta' },
   ] as Service[],
   domains: [{ id: 'd1', domain: 'contoh-bisnis.id', status: 'active', expires_at: d(210), service_id: 's1' }] as Domain[],
   invoices: [
@@ -105,7 +120,7 @@ function demoApi<T>(path: string, init: RequestInit): T {
   ], plans: DEMO_PLANS } as T
   if (path === '/kukerhub/dashboard') return {
     customer: demoState.customer,
-    stats: { active_services: demoState.services.filter((s) => s.status === 'active').length, domains: demoState.domains.length, unpaid_invoices: unpaid.length, unpaid_amount_rupiah: unpaid.reduce((a, i) => a + i.amount_rupiah, 0), open_tickets: demoState.tickets.filter((t) => t.status !== 'closed').length, next_due_date: demoState.services.map((s) => s.due_date).sort()[0] },
+    stats: { active_services: demoState.services.filter((s) => s.status === 'active').length, domains: demoState.domains.length, unpaid_invoices: unpaid.length, unpaid_amount_rupiah: unpaid.reduce((a, i) => a + i.amount_rupiah, 0), open_tickets: demoState.tickets.filter((t) => t.status !== 'closed').length, next_due_date: demoState.services.map((s) => s.due_date).sort()[0], balance_rupiah: 150000 },
     services: demoState.services, usage: { services: demoUsage() }, invoices: demoState.invoices.slice(0, 5),
   } as T
   if (path === '/kukerhub/services') return { items: demoState.services } as T
@@ -130,6 +145,25 @@ function demoApi<T>(path: string, init: RequestInit): T {
   }
   const qris = path.match(/^\/kukerhub\/invoices\/([^/]+)\/qris$/)
   if (qris) { const inv = demoState.invoices.find((i) => i.id === qris[1]); return { configured: false, reused: false, environment: 'sandbox', payment_link_url: null, amount_rupiah: inv?.amount_rupiah ?? 0, message: 'Contoh data: QRIS asli muncul setelah login dan server pembayaran terkonfigurasi.' } as T }
+  if (path === '/kukerhub/wallet') return {
+    balance_rupiah: 150000,
+    transactions: [
+      { id: 'w1', amount_rupiah: 200000, kind: 'topup', notes: 'Top up saldo QRIS', created_at: d(-20) },
+      { id: 'w2', amount_rupiah: -59000, kind: 'invoice', notes: 'Hosting Tumbuh · 1 bulan', created_at: d(-18) },
+      { id: 'w3', amount_rupiah: 9000, kind: 'affiliate', notes: 'Komisi afiliasi', created_at: d(-7) },
+    ],
+  } as T
+  if (path === '/kukerhub/wallet/topup') return { configured: false, reused: false, environment: 'sandbox', payment_link_url: null, amount_rupiah: Number(body.amount_rupiah) || 0, message: 'Contoh data: QRIS top up asli muncul setelah login dan server pembayaran terkonfigurasi.' } as T
+  if (path === '/kukerhub/affiliate') return {
+    code: 'CONTOH10', link: 'https://hub.kukerjain.dev/?ref=CONTOH10', clicks: 128, signups: 9,
+    commission_rupiah: 45000, pending_rupiah: 9000, paid_rupiah: 36000,
+    referrals: [
+      { id: 'r1', customer: 'pelanggan@contoh.id', service: 'VPS 1C/2G', commission_rupiah: 9000, status: 'pending', created_at: d(-7) },
+      { id: 'r2', customer: 'toko@contoh.id', service: 'Hosting Tumbuh', commission_rupiah: 12000, status: 'paid', created_at: d(-40) },
+    ],
+  } as T
+  const action = path.match(/^\/kukerhub\/services\/([^/]+)\/actions$/)
+  if (action) return { ok: true, message: `Contoh data: aksi ${body.action} diterima dan masuk antrean.` } as T
   throw new ApiError(404, 'Route contoh tidak ditemukan: ' + path)
 }
 

@@ -14,6 +14,9 @@ const Usage = lazy(() => import('./pages/Usage'))
 const Billing = lazy(() => import('./pages/Billing'))
 const Support = lazy(() => import('./pages/Support'))
 const Settings = lazy(() => import('./pages/Settings'))
+const ServiceDetail = lazy(() => import('./pages/ServiceDetail'))
+const Wallet = lazy(() => import('./pages/Wallet'))
+const Affiliate = lazy(() => import('./pages/Affiliate'))
 
 function FullPageLoader() {
   return <div className="grid min-h-screen place-items-center"><Loader size="lg" /></div>
@@ -66,9 +69,14 @@ export default function App() {
           <Route path="dashboard" element={<Navigate to="/overview" replace />} />
           <Route path="order" element={<Order />} />
           <Route path="services" element={<Services />} />
+          <Route path="services/:id" element={<ServiceDetail />} />
           <Route path="domains" element={<Domains />} />
           <Route path="usage" element={<Usage />} />
           <Route path="billing" element={<Billing />} />
+          <Route path="saldo" element={<Wallet />} />
+          <Route path="wallet" element={<Navigate to="/saldo" replace />} />
+          <Route path="afiliasi" element={<Affiliate />} />
+          <Route path="affiliate" element={<Navigate to="/afiliasi" replace />} />
           <Route path="support" element={<Support />} />
           <Route path="settings" element={<Settings />} />
         </Route>

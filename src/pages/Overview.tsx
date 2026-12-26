@@ -1,5 +1,5 @@
 import { Button, Loader, Text } from '@cloudflare/kumo'
-import { CreditCardIcon, GlobeIcon, HardDrivesIcon, LifebuoyIcon } from '@phosphor-icons/react'
+import { CreditCardIcon, GlobeIcon, HardDrivesIcon, LifebuoyIcon, WalletIcon } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ErrorBanner, PageHeader, Panel, QuotaMeter, StatCard, UsageChart } from '../components/ui'
@@ -19,10 +19,11 @@ export default function Overview() {
         description="Layanan, tagihan, dan pemakaian sekilas."
         actions={<Link to="/order"><Button variant="primary">Pesan layanan</Button></Link>}
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Layanan aktif" value={data.stats.active_services} hint={`${data.stats.domains} domain`} icon={<HardDrivesIcon />} />
         <StatCard label="Tagihan belum bayar" value={rp(data.stats.unpaid_amount_rupiah)} hint={`${data.stats.unpaid_invoices} tagihan`} icon={<CreditCardIcon />} />
         <StatCard label="Jatuh tempo terdekat" value={<span className="text-lg">{tgl(data.stats.next_due_date)}</span>} hint="Perpanjang sebelum tanggal ini" icon={<GlobeIcon />} />
+        <StatCard label="Saldo" value={rp(data.stats.balance_rupiah ?? 0)} hint={<Link className="text-kumo-link underline" to="/saldo">Top up saldo</Link>} icon={<WalletIcon />} />
         <StatCard label="Tiket terbuka" value={data.stats.open_tickets} hint={<Link className="text-kumo-link underline" to="/support">Lihat tiket</Link>} icon={<LifebuoyIcon />} />
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">

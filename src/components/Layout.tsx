@@ -1,7 +1,7 @@
 import { Badge, Breadcrumbs, Button, DropdownMenu, Loader, Sidebar, useSidebar } from '@cloudflare/kumo'
 import {
-  CaretDownIcon, ChartLineUpIcon, CreditCardIcon, GlobeIcon, HardDrivesIcon,
-  LifebuoyIcon, ListIcon, MoonIcon, PlusCircleIcon, SquaresFourIcon, SunIcon, SignOutIcon, UserCircleIcon,
+  CaretDownIcon, ChartLineUpIcon, CreditCardIcon, GearIcon, GlobeIcon, HardDrivesIcon,
+  LifebuoyIcon, ListIcon, MoonIcon, PlusCircleIcon, ShareNetworkIcon, SquaresFourIcon, SunIcon, SignOutIcon, UserCircleIcon, WalletIcon,
 } from '@phosphor-icons/react'
 import { Fragment, Suspense, useEffect, useRef, type ComponentType } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -39,8 +39,9 @@ function UserMenu() {
           </DropdownMenu.Label>
         </DropdownMenu.Group>
         <DropdownMenu.Separator />
-        <DropdownMenu.Item icon={UserCircleIcon} onClick={() => navigate('/settings')}>Akun</DropdownMenu.Item>
+        <DropdownMenu.Item icon={UserCircleIcon} onClick={() => navigate('/settings')}>Pengaturan</DropdownMenu.Item>
         <DropdownMenu.Item icon={CreditCardIcon} onClick={() => navigate('/billing')}>Tagihan</DropdownMenu.Item>
+        <DropdownMenu.Item icon={WalletIcon} onClick={() => navigate('/saldo')}>Saldo</DropdownMenu.Item>
         <DropdownMenu.Separator />
         <DropdownMenu.Item icon={SignOutIcon} variant="danger" onClick={() => { logout(); navigate('/login') }}>Keluar</DropdownMenu.Item>
       </DropdownMenu.Content>
@@ -80,17 +81,21 @@ export function AuthLayout() {
 
 interface NavItem { to: string; label: string; icon: ComponentType<{ className?: string }> }
 const NAV: { label: string; items: NavItem[] }[] = [
-  { label: 'Menu', items: [
+  { label: 'Layanan', items: [
     { to: '/overview', label: 'Ringkasan', icon: SquaresFourIcon },
     { to: '/order', label: 'Pesan Layanan', icon: PlusCircleIcon },
     { to: '/services', label: 'Layanan Saya', icon: HardDrivesIcon },
     { to: '/domains', label: 'Domain', icon: GlobeIcon },
     { to: '/usage', label: 'Kuota & Pemakaian', icon: ChartLineUpIcon },
   ] },
-  { label: 'Akun', items: [
+  { label: 'Keuangan', items: [
     { to: '/billing', label: 'Tagihan', icon: CreditCardIcon },
-    { to: '/support', label: 'Support', icon: LifebuoyIcon },
-    { to: '/settings', label: 'Akun', icon: UserCircleIcon },
+    { to: '/saldo', label: 'Saldo', icon: WalletIcon },
+    { to: '/afiliasi', label: 'Afiliasi', icon: ShareNetworkIcon },
+  ] },
+  { label: 'Akun', items: [
+    { to: '/support', label: 'Tiket Support', icon: LifebuoyIcon },
+    { to: '/settings', label: 'Pengaturan', icon: GearIcon },
   ] },
 ]
 const isActive = (pathname: string, to: string) => pathname === to || pathname.startsWith(`${to}/`)
