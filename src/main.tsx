@@ -1,0 +1,31 @@
+import { LinkProvider, Toasty, TooltipProvider } from '@cloudflare/kumo'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
+import App from './App.tsx'
+import { RouterLink } from './components/RouterLink.tsx'
+import './index.css'
+import { AuthProvider } from './lib/auth.tsx'
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+})
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <LinkProvider component={RouterLink}>
+          <TooltipProvider>
+            <Toasty>
+              <AuthProvider>
+                <App />
+              </AuthProvider>
+            </Toasty>
+          </TooltipProvider>
+        </LinkProvider>
+      </BrowserRouter>
+    </QueryClientProvider>
+  </StrictMode>,
+)

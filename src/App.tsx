@@ -1,0 +1,79 @@
+import { Loader } from '@cloudflare/kumo'
+import { lazy, useEffect, type ReactNode } from 'react'
+import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
+import { AppLayout, AuthLayout } from './components/Layout'
+import { useAuth } from './lib/auth'
+import { BrandingHead } from './lib/branding'
+import { Login, Register } from './pages/Auth'
+
+const Overview = lazy(() => import('./pages/Overview'))
+const Order = lazy(() => import('./pages/Order'))
+const Services = lazy(() => import('./pages/Services').then((m) => ({ default: m.Services })))
+const Domains = lazy(() => import('./pages/Services').then((m) => ({ default: m.Domains })))
+const Usage = lazy(() => import('./pages/Usage'))
+const Billing = lazy(() => import('./pages/Billing'))
+const Support = lazy(() => import('./pages/Support'))
+const Settings = lazy(() => import('./pages/Settings'))
+
+function FullPageLoader() {
+  return <div className="grid min-h-screen place-items-center"><Loader size="lg" /></div>
+}
+
+/** ?demo=1 membuka contoh data untuk preview tanpa server. */
+function useDemoParam() {
+  const [params] = useSearchParams()
+  const { enterDemo, demo } = useAuth()
+  useEffect(() => { if (params.get('demo') === '1' && !demo) enterDemo() }, [params, demo, enterDemo])
+}
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  useDemoParam()
+  const { me, loading } = useAuth()
+  const location = useLocation()
+  if (loading) return <FullPageLoader />
+  if (!me) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  return children
+}
+
+function GuestOnly({ children }: { children: ReactNode }) {
+  useDemoParam()
+  const { me, loading } = useAuth()
+  const location = useLocation()
+  if (loading) return <FullPageLoader />
+  if (me) return <Navigate to={(location.state as { from?: string } | null)?.from ?? '/overview'} replace />
+  return children
+}
+
+function RootRedirect() {
+  useDemoParam()
+  const { me, loading } = useAuth()
+  if (loading) return <FullPageLoader />
+  return <Navigate to={me ? '/overview' : '/login'} replace />
+}
+
+export default function App() {
+  return (
+    <>
+      <BrandingHead />
+      <Routes>
+        <Route index element={<RootRedirect />} />
+        <Route element={<AuthLayout />}>
+          <Route path="login" element={<GuestOnly><Login /></GuestOnly>} />
+          <Route path="register" element={<GuestOnly><Register /></GuestOnly>} />
+        </Route>
+        <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
+          <Route path="overview" element={<Overview />} />
+          <Route path="dashboard" element={<Navigate to="/overview" replace />} />
+          <Route path="order" element={<Order />} />
+          <Route path="services" element={<Services />} />
+          <Route path="domains" element={<Domains />} />
+          <Route path="usage" element={<Usage />} />
+          <Route path="billing" element={<Billing />} />
+          <Route path="support" element={<Support />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
+  )
+}
