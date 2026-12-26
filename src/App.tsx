@@ -1,10 +1,10 @@
 import { Loader } from '@cloudflare/kumo'
-import { lazy, useEffect, type ReactNode } from 'react'
-import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
+import { lazy, type ReactNode } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout, AuthLayout } from './components/Layout'
 import { useAuth } from './lib/auth'
 import { BrandingHead } from './lib/branding'
-import { Login, Register } from './pages/Auth'
+import { ForgotPassword, Login, Register } from './pages/Auth'
 
 const Overview = lazy(() => import('./pages/Overview'))
 const Order = lazy(() => import('./pages/Order'))
@@ -22,15 +22,7 @@ function FullPageLoader() {
   return <div className="grid min-h-screen place-items-center"><Loader size="lg" /></div>
 }
 
-/** ?demo=1 membuka contoh data untuk preview tanpa server. */
-function useDemoParam() {
-  const [params] = useSearchParams()
-  const { enterDemo, demo } = useAuth()
-  useEffect(() => { if (params.get('demo') === '1' && !demo) enterDemo() }, [params, demo, enterDemo])
-}
-
 function RequireAuth({ children }: { children: ReactNode }) {
-  useDemoParam()
   const { me, loading } = useAuth()
   const location = useLocation()
   if (loading) return <FullPageLoader />
@@ -39,7 +31,6 @@ function RequireAuth({ children }: { children: ReactNode }) {
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {
-  useDemoParam()
   const { me, loading } = useAuth()
   const location = useLocation()
   if (loading) return <FullPageLoader />
@@ -48,7 +39,6 @@ function GuestOnly({ children }: { children: ReactNode }) {
 }
 
 function RootRedirect() {
-  useDemoParam()
   const { me, loading } = useAuth()
   if (loading) return <FullPageLoader />
   return <Navigate to={me ? '/overview' : '/login'} replace />
@@ -63,6 +53,7 @@ export default function App() {
         <Route element={<AuthLayout />}>
           <Route path="login" element={<GuestOnly><Login /></GuestOnly>} />
           <Route path="register" element={<GuestOnly><Register /></GuestOnly>} />
+          <Route path="forgot-password" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
         </Route>
         <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
           <Route path="overview" element={<Overview />} />

@@ -1,4 +1,4 @@
-import { Badge, Breadcrumbs, Button, DropdownMenu, Loader, Sidebar, useSidebar } from '@cloudflare/kumo'
+import { Breadcrumbs, Button, DropdownMenu, Loader, Sidebar, useSidebar } from '@cloudflare/kumo'
 import {
   CaretDownIcon, ChartLineUpIcon, CreditCardIcon, GearIcon, GlobeIcon, HardDrivesIcon,
   LifebuoyIcon, ListIcon, MoonIcon, PlusCircleIcon, ShareNetworkIcon, SquaresFourIcon, SunIcon, SignOutIcon, UserCircleIcon, WalletIcon,
@@ -8,6 +8,8 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useColorMode } from '../lib/theme'
 import { Logo } from './ui'
+import { AuthInfoPanel } from './AuthInfoPanel'
+import { AuthLogo } from './AuthCard'
 
 function ThemeToggle() {
   const { isDark, toggle } = useColorMode()
@@ -56,17 +58,13 @@ function PageLoader() {
 export function AuthLayout() {
   return (
     <div className="flex min-h-dvh bg-kumo-recessed">
-      <div className="hidden w-[42%] flex-col justify-between border-r border-kumo-hairline p-10 lg:flex">
-        <Logo />
-        <div className="space-y-3">
-          <p className="text-3xl font-semibold tracking-tight text-kumo-strong">Hosting dan VPS, pesan dari satu dashboard.</p>
-          <p className="text-kumo-subtle">Pilih hosting, VPS NAT, atau VPS reguler, tentukan domain, lalu bayar lewat QRIS. Layanan, kuota, dan tagihan terpantau di sini.</p>
-        </div>
-        <p className="text-sm text-kumo-subtle">KukerHub · bagian dari Kukerverse</p>
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <AuthInfoPanel />
+      <div className="flex min-w-0 flex-1 flex-col border-kumo-hairline lg:border-l">
         <header className="flex h-[58px] items-center justify-end gap-1 px-4">
-          <span className="mr-auto lg:hidden"><Logo /></span>
+          <span className="mr-auto flex items-center gap-2 lg:hidden" aria-label="KukerHub">
+            <AuthLogo />
+            <span className="text-base font-extrabold tracking-[-0.035em] text-kumo-strong">Kuker<span className="text-kumo-brand">Hub</span></span>
+          </span>
           <ThemeToggle />
         </header>
         <main className="flex w-full flex-1 items-start justify-center px-4 pt-4 pb-16 sm:items-center sm:pt-0">
@@ -113,7 +111,6 @@ function CloseMobileSidebarOnNavigate() {
 }
 
 function AppHeader() {
-  const { demo } = useAuth()
   const { pathname } = useLocation()
   const { isMobile, toggleSidebar } = useSidebar()
   const group = NAV.find((g) => g.items.some((i) => isActive(pathname, i.to)))
@@ -130,7 +127,6 @@ function AppHeader() {
         </Breadcrumbs>
       )}
       <div className="ml-auto flex items-center gap-1">
-        {demo && <Badge variant="warning">Contoh data</Badge>}
         <ThemeToggle />
         <UserMenu />
       </div>

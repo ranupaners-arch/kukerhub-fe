@@ -4,7 +4,7 @@ import { PageHeader, Panel } from '../components/ui'
 import { useAuth } from '../lib/auth'
 
 export default function Settings() {
-  const { me, demo, logout } = useAuth()
+  const { me, logout } = useAuth()
   const navigate = useNavigate()
   return (
     <>
@@ -13,7 +13,6 @@ export default function Settings() {
         <dl className="space-y-3 text-sm">
           <div className="flex justify-between gap-4"><dt className="text-kumo-subtle">Nama</dt><dd className="font-medium">{me?.name || '—'}</dd></div>
           <div className="flex justify-between gap-4"><dt className="text-kumo-subtle">Email</dt><dd className="font-medium break-all">{me?.email}</dd></div>
-          {demo && <div className="flex justify-between gap-4"><dt className="text-kumo-subtle">Mode</dt><dd className="font-medium">Contoh data</dd></div>}
         </dl>
         <div className="mt-5">
           <Button variant="secondary" onClick={() => { logout(); navigate('/login') }}>Keluar</Button>
