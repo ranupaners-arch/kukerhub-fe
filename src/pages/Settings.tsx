@@ -26,7 +26,7 @@ function ProfilePanel() {
     setBusy(true)
     setError(null)
     try {
-      const res = await put<{ name: string }>('/me/profile', { name })
+      const res = await put<{ name: string }>('/kukerhub/me/profile', { name })
       setName(res.name)
       setSaved(true)
       await qc.invalidateQueries({ queryKey: ['me'] })
@@ -78,7 +78,7 @@ function PasswordPanel() {
     setBusy(true)
     setError(null)
     try {
-      const res = await post<{ token: string }>('/me/password', { current_password: current, new_password: next })
+      const res = await post<{ token: string }>('/kukerhub/me/password', { current_password: current, new_password: next })
       acceptToken(res.token)
       setCurrent('')
       setNext('')
@@ -138,7 +138,7 @@ function PasskeyPanel() {
   const remove = async (id: string) => {
     setBusy(true)
     try {
-      await del(`/me/passkeys/${encodeURIComponent(id)}`)
+      await del(`/kukerhub/me/passkeys/${encodeURIComponent(id)}`)
       await qc.invalidateQueries({ queryKey: ['passkeys'] })
       await qc.invalidateQueries({ queryKey: ['me'] })
     } finally {
@@ -183,7 +183,7 @@ function PasskeyPanel() {
 
 function SessionsPanel() {
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: ['sessions'], queryFn: () => api<{ items: Session[] }>('/me/sessions') })
+  const { data } = useQuery({ queryKey: ['sessions'], queryFn: () => api<{ items: Session[] }>('/kukerhub/me/sessions') })
   const [busy, setBusy] = useState(false)
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true)
@@ -205,13 +205,13 @@ function SessionsPanel() {
               <span className="block text-kumo-subtle">Berakhir {fmtDate(s.expires_at)}</span>
             </span>
             {!s.current && (
-              <Button variant="secondary" size="sm" loading={busy} onClick={() => act(() => del(`/me/sessions/${s.id}`))}>Keluarkan</Button>
+              <Button variant="secondary" size="sm" loading={busy} onClick={() => act(() => del(`/kukerhub/me/sessions/${s.id}`))}>Keluarkan</Button>
             )}
           </div>
         ))}
         {(data?.items.length ?? 0) > 1 && (
           <div className="flex justify-end">
-            <Button variant="secondary" loading={busy} onClick={() => act(() => post('/me/sessions/revoke-others', {}))}>Keluarkan perangkat lain</Button>
+            <Button variant="secondary" loading={busy} onClick={() => act(() => post('/kukerhub/me/sessions/revoke-others', {}))}>Keluarkan perangkat lain</Button>
           </div>
         )}
       </div>
@@ -224,13 +224,13 @@ interface Prefs { low_balance_alert: boolean; low_balance_threshold_nano: number
 function NotificationsPanel() {
   const { me } = useAuth()
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: ['notifications'], queryFn: () => api<Prefs>('/me/notifications') })
+  const { data } = useQuery({ queryKey: ['notifications'], queryFn: () => api<Prefs>('/kukerhub/me/notifications') })
   const [busy, setBusy] = useState(false)
   const toggle = async () => {
     if (!data) return
     setBusy(true)
     try {
-      const saved = await put<Prefs>('/me/notifications', { low_balance_alert: !data.low_balance_alert, low_balance_threshold_nano: data.low_balance_threshold_nano })
+      const saved = await put<Prefs>('/kukerhub/me/notifications', { low_balance_alert: !data.low_balance_alert, low_balance_threshold_nano: data.low_balance_threshold_nano })
       qc.setQueryData(['notifications'], saved)
     } finally {
       setBusy(false)

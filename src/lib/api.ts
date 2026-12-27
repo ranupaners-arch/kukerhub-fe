@@ -9,9 +9,13 @@ export const tokenStore = {
 
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  code?: string
+  body?: unknown
+  constructor(status: number, message: string, body?: { error?: { code?: string } }) {
     super(message)
     this.status = status
+    this.code = body?.error?.code
+    this.body = body
   }
 }
 
@@ -28,7 +32,8 @@ export interface Service {
   start_date: string; due_date: string; plan: Plan | null; domains: string[]; sample?: boolean
   hostname?: string | null; ip_address?: string | null; ipv6_address?: string | null
   nat_host?: string | null; nat_ports?: number[]; ssh_port?: number | null
-  username?: string | null; initial_password?: string | null; os?: string | null
+  username?: string | null; initial_password?: string | null; password_revealed?: boolean; os?: string | null
+  dns_note?: string
   location?: string | null; panel_url?: string | null; nameservers?: string[]
 }
 export interface Domain { id: string; domain: string; status: string; expires_at: string | null; service_id: string }
@@ -65,7 +70,7 @@ export interface Affiliate {
   pending_rupiah: number; paid_rupiah: number
   referrals: { id: string; customer: string; service: string; commission_rupiah: number; status: string; created_at: string }[]
 }
-export interface ServiceActionResult { ok: boolean; executed?: boolean; status?: string; message: string }
+export interface ServiceActionResult { ok: boolean; executed?: boolean; status?: string; message: string; initial_password?: string | null }
 export interface QrisResult { configured: boolean; reused: boolean; environment: string; payment_link_url: string | null; amount_rupiah: number; message?: string }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -77,7 +82,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const body = await res.json().catch(() => null)
   if (!res.ok) {
     if (res.status === 401 && token && !path.startsWith('/auth/') && !path.startsWith('/kukerhub/auth/')) tokenStore.clear()
-    throw new ApiError(res.status, body?.error?.message ?? res.statusText)
+    throw new ApiError(res.status, body?.error?.message ?? res.statusText, body)
   }
   return body as T
 }

@@ -2,11 +2,12 @@ import { Banner, Button, ClipboardText, Input, Text } from '@cloudflare/kumo'
 import { DownloadSimpleIcon, ShieldCheckIcon, WarningIcon } from '@phosphor-icons/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { useI18n } from '../i18n'
 import { post } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { ErrorBanner, Panel } from './ui'
 
-interface SetupInfo { secret: string; otpauth_uri: string; account: string; issuer: string }
+interface SetupInfo { secret: string; otpauth_uri: string; account: string; issuer: string; qr_svg?: string }
 
 export function RecoveryCodes({ codes }: { codes: string[] }) {
   const text = codes.join('\n')
@@ -33,9 +34,10 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
 }
 
 function CodeInput({ value, onChange, allowRecovery }: { value: string; onChange: (v: string) => void; allowRecovery?: boolean }) {
+  const { t } = useI18n()
   return (
     <Input
-      label="Kode authenticator"
+      label={t('mfa.code')}
       autoFocus
       required
       autoComplete="one-time-code"
@@ -44,7 +46,7 @@ function CodeInput({ value, onChange, allowRecovery }: { value: string; onChange
       placeholder="123 456"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      description={allowRecovery ? 'Atau masukkan satu kode pemulihan.' : undefined}
+      description={allowRecovery ? t('mfa.recoveryHint') : undefined}
       className="w-full font-mono tracking-widest"
     />
   )
@@ -52,6 +54,7 @@ function CodeInput({ value, onChange, allowRecovery }: { value: string; onChange
 
 /** Langkah kedua saat masuk: masukkan kode authenticator atau kode pemulihan. */
 export function MfaStep({ mfaToken, onSession }: { mfaToken: string; onSession: (token: string) => void }) {
+  const { t } = useI18n()
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -60,7 +63,7 @@ export function MfaStep({ mfaToken, onSession }: { mfaToken: string; onSession: 
     setBusy(true)
     setError(null)
     try {
-      const res = await post<{ token: string }>('/auth/mfa/verify', { mfa_token: mfaToken, code })
+      const res = await post<{ token: string }>('/kukerhub/auth/mfa/verify', { mfa_token: mfaToken, code })
       onSession(res.token)
     } catch (err) {
       setError(err)
@@ -72,18 +75,19 @@ export function MfaStep({ mfaToken, onSession }: { mfaToken: string; onSession: 
     <form onSubmit={submit} className="space-y-4">
       <div className="flex flex-col items-center gap-2 text-center">
         <ShieldCheckIcon className="size-10 text-kumo-brand" />
-        <Text variant="heading" size="lg" as="h1">Verifikasi dua langkah</Text>
-        <Text variant="secondary" size="sm">Masukkan kode dari aplikasi authenticator kamu.</Text>
+        <Text variant="heading" size="lg" as="h1">{t('mfa.title')}</Text>
+        <Text variant="secondary" size="sm">{t('mfa.subtitle')}</Text>
       </div>
       <CodeInput value={code} onChange={setCode} allowRecovery />
       <ErrorBanner error={error} />
-      <Button type="submit" variant="primary" loading={busy} className="w-full justify-center">Verifikasi</Button>
+      <Button type="submit" variant="primary" loading={busy} className="w-full justify-center">{t('mfa.verify')}</Button>
     </form>
   )
 }
 
 /** MFA wajib tapi belum aktif: setup authenticator dulu sebelum masuk. */
 export function MfaSetupStep({ mfaToken, onSession }: { mfaToken: string; onSession: (token: string) => void }) {
+  const { t } = useI18n()
   const [setup, setSetup] = useState<SetupInfo | null>(null)
   const [code, setCode] = useState('')
   const [codes, setCodes] = useState<string[] | null>(null)
@@ -92,13 +96,13 @@ export function MfaSetupStep({ mfaToken, onSession }: { mfaToken: string; onSess
   const [error, setError] = useState<unknown>(null)
   const start = async () => {
     setBusy(true); setError(null)
-    try { setSetup(await post<SetupInfo>('/auth/mfa/setup', { mfa_token: mfaToken })) }
+    try { setSetup(await post<SetupInfo>('/kukerhub/auth/mfa/setup', { mfa_token: mfaToken })) }
     catch (err) { setError(err) } finally { setBusy(false) }
   }
   const enable = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError(null)
     try {
-      const res = await post<{ token: string; recovery_codes?: string[] }>('/auth/mfa/verify', { mfa_token: mfaToken, code })
+      const res = await post<{ token: string; recovery_codes?: string[] }>('/kukerhub/auth/mfa/verify', { mfa_token: mfaToken, code })
       setToken(res.token)
       if (res.recovery_codes?.length) setCodes(res.recovery_codes)
       else onSession(res.token)
@@ -108,7 +112,7 @@ export function MfaSetupStep({ mfaToken, onSession }: { mfaToken: string; onSess
     return (
       <div className="space-y-4">
         <RecoveryCodes codes={codes} />
-        <Button variant="primary" className="w-full justify-center" onClick={() => onSession(token)}>Lanjut masuk</Button>
+        <Button variant="primary" className="w-full justify-center" onClick={() => onSession(token)}>{t('mfa.continue')}</Button>
       </div>
     )
   }
@@ -116,25 +120,30 @@ export function MfaSetupStep({ mfaToken, onSession }: { mfaToken: string; onSess
     <div className="space-y-4">
       <div className="flex flex-col items-center gap-2 text-center">
         <ShieldCheckIcon className="size-10 text-kumo-brand" />
-        <Text variant="heading" size="lg" as="h1">Verifikasi dua langkah wajib</Text>
-        <Text variant="secondary" size="sm">Aktifkan authenticator untuk akun ini sebelum masuk.</Text>
+        <Text variant="heading" size="lg" as="h1">{t('mfa.requiredTitle')}</Text>
+        <Text variant="secondary" size="sm">{t('mfa.requiredSubtitle')}</Text>
       </div>
       {!setup ? (
-        <Button variant="primary" loading={busy} className="w-full justify-center" onClick={start}>Mulai pengaturan</Button>
+        <Button variant="primary" loading={busy} className="w-full justify-center" onClick={start}>{t('mfa.startSetup')}</Button>
       ) : (
         <form onSubmit={enable} className="space-y-4">
           <ol className="list-decimal space-y-1 pl-5 text-sm text-kumo-default">
-            <li>Buka aplikasi authenticator (Google Authenticator, Authy, 1Password).</li>
-            <li>Tambahkan akun manual dengan kunci di bawah, akun {setup.account}.</li>
-            <li>Masukkan kode 6 digit yang muncul.</li>
+            <li>{t('mfa.step1')}</li>
+            <li>{t('mfa.step2', { account: setup.account })}</li>
+            <li>{t('mfa.step3')}</li>
           </ol>
+          {setup.qr_svg && (
+            <div className="flex justify-center">
+              <img src={`data:image/svg+xml;utf8,${encodeURIComponent(setup.qr_svg)}`} alt="QR authenticator" className="size-48 rounded-lg bg-white p-2" />
+            </div>
+          )}
           <div className="space-y-1 text-center">
-            <Text variant="secondary" size="xs">Kunci manual</Text>
+            <Text variant="secondary" size="xs">{t('mfa.manualKey')}</Text>
             <ClipboardText text={setup.secret} />
           </div>
           <CodeInput value={code} onChange={setCode} />
           <ErrorBanner error={error} />
-          <Button type="submit" variant="primary" loading={busy} className="w-full justify-center">Verifikasi dan masuk</Button>
+          <Button type="submit" variant="primary" loading={busy} className="w-full justify-center">{t('mfa.verifyLogin')}</Button>
         </form>
       )}
       {!setup && <ErrorBanner error={error} />}
@@ -144,6 +153,7 @@ export function MfaSetupStep({ mfaToken, onSession }: { mfaToken: string; onSess
 
 /** Panel Pengaturan: aktifkan/nonaktifkan verifikasi dua langkah. */
 export function TwoFactorPanel() {
+  const { t } = useI18n()
   const { me } = useAuth()
   const qc = useQueryClient()
   const [setup, setSetup] = useState<SetupInfo | null>(null)
@@ -158,7 +168,7 @@ export function TwoFactorPanel() {
     setBusy(true)
     setError(null)
     try {
-      setSetup(await post<SetupInfo>('/auth/mfa/setup', {}))
+      setSetup(await post<SetupInfo>('/kukerhub/auth/mfa/setup', {}))
     } catch (err) {
       setError(err)
     } finally {
@@ -170,7 +180,7 @@ export function TwoFactorPanel() {
     setBusy(true)
     setError(null)
     try {
-      const res = await post<{ recovery_codes: string[] }>('/auth/mfa/verify', { code })
+      const res = await post<{ recovery_codes: string[] }>('/kukerhub/auth/mfa/verify', { code })
       setCodes(res.recovery_codes)
       setSetup(null)
       setCode('')
@@ -186,7 +196,7 @@ export function TwoFactorPanel() {
     setBusy(true)
     setError(null)
     try {
-      await post('/auth/mfa/disable', { password, code })
+      await post('/kukerhub/auth/mfa/disable', { password, code })
       setPassword('')
       setCode('')
       await qc.invalidateQueries({ queryKey: ['me'] })
@@ -212,12 +222,12 @@ export function TwoFactorPanel() {
         {setup && (
           <form onSubmit={enable} className="space-y-4">
             <ol className="list-decimal space-y-1 pl-5 text-sm text-kumo-default">
-              <li>Buka aplikasi authenticator (Google Authenticator, Authy, 1Password).</li>
-              <li>Tambahkan akun manual dengan kunci di bawah, akun {setup.account}.</li>
-              <li>Masukkan kode 6 digit yang muncul.</li>
+              <li>{t('mfa.step1')}</li>
+              <li>{t('mfa.step2', { account: setup.account })}</li>
+              <li>{t('mfa.step3')}</li>
             </ol>
             <div className="space-y-1 text-center">
-              <Text variant="secondary" size="xs">Kunci manual</Text>
+              <Text variant="secondary" size="xs">{t('mfa.manualKey')}</Text>
               <ClipboardText text={setup.secret} />
             </div>
             <CodeInput value={code} onChange={setCode} />

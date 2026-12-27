@@ -1,6 +1,7 @@
 import { Input, Text } from '@cloudflare/kumo'
 import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react'
 import { useId, useState, type ReactNode } from 'react'
+import { useI18n } from '../i18n'
 
 /** Password field with a show/hide toggle, sama seperti routerku-fe. */
 export function PasswordInput({ label, value, onChange, description, error, autoComplete = 'current-password', minLength, required = true, placeholder }: {
@@ -14,6 +15,7 @@ export function PasswordInput({ label, value, onChange, description, error, auto
   required?: boolean
   placeholder?: string
 }) {
+  const { t } = useI18n()
   const [shown, setShown] = useState(false)
   const id = useId()
   return (
@@ -35,7 +37,7 @@ export function PasswordInput({ label, value, onChange, description, error, auto
         <button
           type="button"
           onClick={() => setShown((s) => !s)}
-          aria-label={shown ? 'Sembunyikan password' : 'Tampilkan password'}
+          aria-label={t(shown ? 'auth.hidePassword' : 'auth.showPassword')}
           aria-pressed={shown}
           className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded text-kumo-subtle hover:text-kumo-strong"
         >

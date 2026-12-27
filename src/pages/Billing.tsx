@@ -13,7 +13,7 @@ export default function Billing() {
       <PageHeader title="Tagihan" description="Bayar perpanjangan dan pesanan baru lewat QRIS." />
       <Panel title="Semua tagihan">
         <InvoiceTable invoices={data.items} />
-        <p className="mt-4 text-sm text-kumo-subtle">Pembayaran lewat QRIS Sumopod. Status berubah otomatis setelah pembayaran terkonfirmasi.</p>
+        <p className="mt-4 text-sm text-kumo-subtle">Pembayaran lewat QRIS atau saldo KukerHub. Bila QRIS berlabel sandbox, itu pembayaran uji coba, bukan uang asli. Status berubah otomatis setelah pembayaran terkonfirmasi.</p>
       </Panel>
     </>
   )

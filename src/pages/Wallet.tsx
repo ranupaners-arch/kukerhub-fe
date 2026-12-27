@@ -13,6 +13,7 @@ export default function Wallet() {
   const topup = useMutation({
     mutationFn: () => post<QrisResult>('/kukerhub/wallet/topup', { amount_rupiah: Number(amount) }),
     onSuccess: (r) => {
+      if (r.environment === 'sandbox') setNote('Mode sandbox: top-up uji coba, bukan uang asli.')
       if (r.payment_link_url) window.location.href = r.payment_link_url
       else setNote(r.message || 'QRIS belum tersedia.')
       qc.invalidateQueries({ queryKey: ['kukerhub-wallet'] })

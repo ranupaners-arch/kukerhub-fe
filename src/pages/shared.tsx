@@ -34,15 +34,24 @@ export function QrisButton({ invoice }: { invoice: Invoice }) {
   const pay = useMutation({
     mutationFn: () => post<QrisResult>(`/kukerhub/invoices/${invoice.id}/qris`, {}),
     onSuccess: (r) => {
+      if (r.environment === 'sandbox') setNote('Mode sandbox: pembayaran uji coba, bukan uang asli.')
       if (r.payment_link_url) window.location.href = r.payment_link_url
       else setNote(r.message || 'QRIS belum tersedia.')
       qc.invalidateQueries()
     },
     onError: (e) => setNote(e instanceof Error ? e.message : 'Gagal membuat QRIS.'),
   })
+  const payBalance = useMutation({
+    mutationFn: () => post<{ ok: boolean }>(`/kukerhub/invoices/${invoice.id}/pay-balance`, {}),
+    onSuccess: () => { setNote('Tagihan lunas dari saldo.'); qc.invalidateQueries() },
+    onError: (e) => setNote(e instanceof Error ? e.message : 'Gagal membayar dari saldo.'),
+  })
   return (
     <span className="inline-flex flex-col items-start gap-1">
-      <Button variant="primary" size="sm" loading={pay.isPending} onClick={() => pay.mutate()}>Bayar QRIS</Button>
+      <span className="inline-flex flex-wrap gap-1">
+        <Button variant="primary" size="sm" loading={pay.isPending} onClick={() => pay.mutate()}>Bayar QRIS</Button>
+        <Button variant="secondary" size="sm" loading={payBalance.isPending} onClick={() => { if (window.confirm('Bayar tagihan ini dari saldo KukerHub?')) payBalance.mutate() }}>Bayar dari saldo</Button>
+      </span>
       {note && <span className="max-w-56 text-xs text-kumo-subtle">{note}</span>}
     </span>
   )
@@ -62,7 +71,9 @@ export function InvoiceTable({ invoices }: { invoices: Invoice[] }) {
           <StatusBadge status={i.status} />
           {i.status === 'paid'
             ? <span className="text-xs whitespace-nowrap text-kumo-subtle">Dibayar {tgl(i.paid_at?.slice(0, 10))}</span>
-            : <QrisButton invoice={i} />}
+            : i.status === 'cancelled'
+              ? <span className="text-xs whitespace-nowrap text-kumo-subtle">Dibatalkan</span>
+              : <QrisButton invoice={i} />}
         </li>
       ))}
     </ul>

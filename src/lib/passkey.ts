@@ -24,7 +24,7 @@ interface RegisterOptions {
 }
 
 export async function registerPasskey(name: string) {
-  const opts = await post<RegisterOptions>('/auth/passkey/register/options', {})
+  const opts = await post<RegisterOptions>('/kukerhub/auth/passkey/register/options', {})
   const cred = (await navigator.credentials.create({
     publicKey: {
       challenge: b64urlToBuf(opts.challenge),
@@ -43,7 +43,7 @@ export async function registerPasskey(name: string) {
   })) as PublicKeyCredential | null
   if (!cred) throw new Error('Pendaftaran passkey dibatalkan.')
   const res = cred.response as AuthenticatorAttestationResponse
-  return post('/auth/passkey/register/verify', {
+  return post('/kukerhub/auth/passkey/register/verify', {
     id: cred.id,
     name,
     response: {
@@ -62,7 +62,7 @@ interface LoginOptions {
 }
 
 export async function loginWithPasskey(): Promise<{ token?: string; mfa_required?: boolean; mfa_setup_required?: boolean; mfa_token?: string }> {
-  const opts = await post<LoginOptions>('/auth/passkey/login/options', {})
+  const opts = await post<LoginOptions>('/kukerhub/auth/passkey/login/options', {})
   const cred = (await navigator.credentials.get({
     publicKey: {
       challenge: b64urlToBuf(opts.challenge),
@@ -74,7 +74,7 @@ export async function loginWithPasskey(): Promise<{ token?: string; mfa_required
   })) as PublicKeyCredential | null
   if (!cred) throw new Error('Masuk dengan passkey dibatalkan.')
   const res = cred.response as AuthenticatorAssertionResponse
-  return post('/auth/passkey/login/verify', {
+  return post('/kukerhub/auth/passkey/login/verify', {
     id: cred.id,
     response: {
       clientDataJSON: bufToB64url(res.clientDataJSON),
@@ -93,4 +93,4 @@ export interface PasskeyItem {
   backed_up: boolean
 }
 
-export const listPasskeys = () => api<{ items: PasskeyItem[]; enabled: boolean }>('/me/passkeys')
+export const listPasskeys = () => api<{ items: PasskeyItem[]; enabled: boolean }>('/kukerhub/me/passkeys')
