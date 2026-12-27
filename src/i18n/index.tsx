@@ -1,12 +1,10 @@
 import { KumoLocaleProvider } from '@cloudflare/kumo'
 import { useCallback, useSyncExternalStore, type ReactNode } from 'react'
-import { en } from './en'
-import { id, type Messages } from './id'
+import type { Messages } from './id'
 
 export type Lang = 'id' | 'en'
 export type MessageKey = keyof Messages
 
-const DICTS: Record<Lang, Messages> = { id, en }
 export const LANGS: { value: Lang; label: string }[] = [
   { value: 'id', label: 'Bahasa Indonesia' },
   { value: 'en', label: 'English' },
@@ -20,13 +18,27 @@ const stored = localStorage.getItem(KEY)
 let lang: Lang = isLang(stored) ? stored : browserLang()
 document.documentElement.lang = lang
 
+// Only the active dictionary is downloaded; the other loads on first switch.
+const dicts: Partial<Record<Lang, Messages>> = {}
+let version = 0
+async function loadDict(l: Lang): Promise<Messages> {
+  if (!dicts[l]) dicts[l] = l === 'id' ? (await import('./id')).id : (await import('./en')).en
+  return dicts[l]
+}
+/** Loads the active dictionary; awaited in main.tsx before first paint. */
+export const initI18n = () => loadDict(lang)
+const notify = () => { version++; listeners.forEach((l) => l()) }
+
 export const getLocale = () => (lang === 'id' ? 'id-ID' : 'en-US')
 
 export function setLang(next: Lang) {
-  lang = next
   localStorage.setItem(KEY, next)
-  document.documentElement.lang = next
-  listeners.forEach((l) => l())
+  if (next === lang && dicts[next]) return
+  void loadDict(next).then(() => {
+    lang = next
+    document.documentElement.lang = next
+    notify()
+  })
 }
 
 const subscribe = (l: () => void) => {
@@ -41,8 +53,9 @@ function interpolate(text: string, vars?: Record<string, string | number>) {
 
 export function useI18n() {
   const current = useSyncExternalStore(subscribe, () => lang)
+  useSyncExternalStore(subscribe, () => version)
   const t = useCallback(
-    (key: MessageKey, vars?: Record<string, string | number>) => interpolate(DICTS[current][key], vars),
+    (key: MessageKey, vars?: Record<string, string | number>) => interpolate(dicts[current]?.[key] ?? key, vars),
     [current],
   )
   return { lang: current, setLang, t }

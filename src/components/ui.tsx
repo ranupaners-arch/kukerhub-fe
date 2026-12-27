@@ -1,6 +1,6 @@
 import { Badge, Banner, LayerCard, Meter, Text } from '@cloudflare/kumo'
 import type { ReactNode } from 'react'
-import { pct } from '../lib/format'
+import { bulanSingkat, pct } from '../lib/format'
 
 export function Logo({ compact }: { compact?: boolean }) {
   return (
@@ -106,7 +106,7 @@ export function UsageChart({ series }: { series: { period: string; bandwidth_gb:
       {series.map((p, i) => {
         const bh = Math.max(4, (p.bandwidth_gb / max) * (h - 56))
         const x = pad + i * bw + bw * 0.18, y = h - 30 - bh
-        const label = new Date(p.period + '-02').toLocaleDateString('id-ID', { month: 'short' })
+        const label = bulanSingkat(p.period)
         return (
           <g key={p.period}>
             <rect x={x} y={y} width={bw * 0.64} height={bh} rx="5" fill="#0f766e">
@@ -118,5 +118,19 @@ export function UsageChart({ series }: { series: { period: string; bandwidth_gb:
         )
       })}
     </svg>
+  )
+}
+
+/** Page-shaped loading placeholder instead of a full-screen spinner. */
+export function PageSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy="true">
+      <div className="h-8 w-56 animate-pulse rounded-lg bg-kumo-tint" />
+      <div className="h-4 w-80 max-w-full animate-pulse rounded bg-kumo-tint" />
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-xl bg-kumo-tint" />)}
+      </div>
+      <div className="h-64 animate-pulse rounded-xl bg-kumo-tint" />
+    </div>
   )
 }

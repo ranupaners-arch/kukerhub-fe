@@ -93,4 +93,4 @@ export interface PasskeyItem {
   backed_up: boolean
 }
 
-export const listPasskeys = () => api<{ items: PasskeyItem[]; enabled: boolean }>('/kukerhub/me/passkeys')
+export const listPasskeys = ({ signal }: { signal: AbortSignal }) => api<{ items: PasskeyItem[]; enabled: boolean }>('/kukerhub/me/passkeys', { signal })

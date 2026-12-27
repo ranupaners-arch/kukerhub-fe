@@ -1,8 +1,8 @@
-import { Button, Loader, Text } from '@cloudflare/kumo'
+import {Button, Text} from '@cloudflare/kumo'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ChangeEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ErrorBanner, PageHeader, Panel, QuotaMeter, StatusBadge } from '../components/ui'
+import { ErrorBanner, PageHeader, Panel, QuotaMeter, StatusBadge, PageSkeleton } from '../components/ui'
 import { api, post, type Service, type ServiceActionResult, type UsageService } from '../lib/api'
 import { rp, tgl } from '../lib/format'
 import { TYPE_LABEL } from './shared'
@@ -20,17 +20,17 @@ export default function ServiceDetail() {
   const { id } = useParams()
   const [showPassword, setShowPassword] = useState(false)
   const [note, setNote] = useState('')
-  const services = useQuery({ queryKey: ['kukerhub-services'], queryFn: () => api<{ items: Service[] }>('/kukerhub/services') })
-  const usage = useQuery({ queryKey: ['kukerhub-usage'], queryFn: () => api<{ services: UsageService[] }>('/kukerhub/usage') })
+  const services = useQuery({ queryKey: ['kukerhub-services'], queryFn: ({ signal }) => api<{ items: Service[] }>('/kukerhub/services', { signal }) })
+  const usage = useQuery({ queryKey: ['kukerhub-usage'], queryFn: ({ signal }) => api<{ services: UsageService[] }>('/kukerhub/usage', { signal }) })
   const qc = useQueryClient()
   const renew = useMutation({
     mutationFn: () => post<{ invoice: { id: string } }>(`/kukerhub/services/${id}/renewal-invoice`, { months: 1 }),
-    onSuccess: () => { setNote('Tagihan perpanjangan dibuat. Bayar lewat QRIS atau saldo di halaman Tagihan.'); qc.invalidateQueries() },
+    onSuccess: () => { setNote('Tagihan perpanjangan dibuat. Bayar lewat QRIS atau saldo di halaman Tagihan.'); qc.invalidateQueries({ queryKey: ['kukerhub-invoices'] }); qc.invalidateQueries({ queryKey: ['kukerhub-services'] }) },
     onError: (e) => setNote(e instanceof Error ? e.message : 'Gagal membuat tagihan perpanjangan.'),
   })
   const cancelOrder = useMutation({
     mutationFn: () => post(`/kukerhub/services/${id}/cancel`, {}),
-    onSuccess: () => { setNote('Pesanan dibatalkan.'); qc.invalidateQueries() },
+    onSuccess: () => { setNote('Pesanan dibatalkan.'); qc.invalidateQueries({ queryKey: ['kukerhub-services'] }); qc.invalidateQueries({ queryKey: ['kukerhub-invoices'] }); qc.invalidateQueries({ queryKey: ['kukerhub-dashboard'] }) },
     onError: (e) => setNote(e instanceof Error ? e.message : 'Gagal membatalkan pesanan.'),
   })
   const upload = useMutation({
@@ -53,7 +53,7 @@ export default function ServiceDetail() {
     onSuccess: (r) => { setNote(r.message); qc.invalidateQueries({ queryKey: ['kukerhub-services'] }); qc.invalidateQueries({ queryKey: ['kukerhub-usage'] }) },
     onError: (e) => setNote(e instanceof Error ? e.message : 'Aksi gagal.'),
   })
-  if (services.isLoading) return <div className="grid min-h-[40vh] place-items-center"><Loader size="lg" /></div>
+  if (services.isLoading) return <PageSkeleton />
   if (services.error || !services.data) return <ErrorBanner error={services.error ?? new Error('Data tidak tersedia')} />
   const s = services.data.items.find((x) => x.id === id)
   if (!s) return <Panel><Text variant="secondary">Layanan tidak ditemukan. <Link className="text-kumo-link underline" to="/services">Kembali ke Layanan Saya</Link></Text></Panel>

@@ -1,9 +1,8 @@
-import { Loader } from '@cloudflare/kumo'
+import { PageSkeleton } from './components/ui'
 import { lazy, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout, AuthLayout } from './components/Layout'
 import { useAuth } from './lib/auth'
-import { BrandingHead } from './lib/branding'
 import { AuthCallback, ForgotPassword, Legal, Login, Register, ResetPassword, VerifyEmail } from './pages/Auth'
 
 const Overview = lazy(() => import('./pages/Overview'))
@@ -19,7 +18,7 @@ const Wallet = lazy(() => import('./pages/Wallet'))
 const Affiliate = lazy(() => import('./pages/Affiliate'))
 
 function FullPageLoader() {
-  return <div className="grid min-h-screen place-items-center"><Loader size="lg" /></div>
+  return <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6"><PageSkeleton /></div>
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -47,7 +46,6 @@ function RootRedirect() {
 export default function App() {
   return (
     <>
-      <BrandingHead />
       <Routes>
         <Route index element={<RootRedirect />} />
         <Route element={<AuthLayout />}>

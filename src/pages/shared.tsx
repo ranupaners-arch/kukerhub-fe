@@ -37,13 +37,14 @@ export function QrisButton({ invoice }: { invoice: Invoice }) {
       if (r.environment === 'sandbox') setNote('Mode sandbox: pembayaran uji coba, bukan uang asli.')
       if (r.payment_link_url) window.location.href = r.payment_link_url
       else setNote(r.message || 'QRIS belum tersedia.')
-      qc.invalidateQueries()
+      qc.invalidateQueries({ queryKey: ['kukerhub-invoices'] })
+      qc.invalidateQueries({ queryKey: ['kukerhub-wallet'] })
     },
     onError: (e) => setNote(e instanceof Error ? e.message : 'Gagal membuat QRIS.'),
   })
   const payBalance = useMutation({
     mutationFn: () => post<{ ok: boolean }>(`/kukerhub/invoices/${invoice.id}/pay-balance`, {}),
-    onSuccess: () => { setNote('Tagihan lunas dari saldo.'); qc.invalidateQueries() },
+    onSuccess: () => { setNote('Tagihan lunas dari saldo.'); qc.invalidateQueries({ queryKey: ['kukerhub-invoices'] }); qc.invalidateQueries({ queryKey: ['kukerhub-wallet'] }); qc.invalidateQueries({ queryKey: ['kukerhub-services'] }); qc.invalidateQueries({ queryKey: ['kukerhub-dashboard'] }) },
     onError: (e) => setNote(e instanceof Error ? e.message : 'Gagal membayar dari saldo.'),
   })
   return (

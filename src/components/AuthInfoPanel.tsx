@@ -24,7 +24,7 @@ export function AuthInfoPanel() {
                 <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-kumo-base text-kumo-brand ring-1 ring-kumo-hairline">
                   <Icon className="size-4" aria-hidden />
                 </span>
-                <span className="text-[15px] leading-6 text-kumo-default">{text}</span>
+                <span className="text-[15px] leading-6 text-kumo-default">{t(text)}</span>
               </li>
             ))}
           </ul>

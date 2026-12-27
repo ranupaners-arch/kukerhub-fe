@@ -14,7 +14,6 @@ import { ErrorBanner } from '../components/ui'
 import { api, post } from '../lib/api'
 import { useI18n, type MessageKey } from '../i18n'
 import { useAuth } from '../lib/auth'
-import { useBranding } from '../lib/branding'
 
 interface AuthMethods { email_password: boolean; registration: boolean; google: boolean; passkey?: boolean; turnstile_site_key: string | null }
 
@@ -82,14 +81,14 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
-  const { data: methods, isLoading } = useQuery({ queryKey: ['auth-methods'], queryFn: () => api<AuthMethods>('/kukerhub/auth/methods') })
+  const { data: methods, isLoading } = useQuery({ queryKey: ['auth-methods'], queryFn: ({ signal }) => api<AuthMethods>('/kukerhub/auth/methods', { signal }) })
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const isLogin = mode === 'login'
-  const { site_name } = useBranding()
+  const site_name = 'KukerHub'
 
   const oauthError = params.get('error')
   const oauthErrorText = oauthError && GOOGLE_ERRORS.includes(oauthError) ? t(`auth.err.${oauthError}` as MessageKey) : null

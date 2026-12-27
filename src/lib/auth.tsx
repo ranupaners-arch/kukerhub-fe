@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState(tokenStore.get())
   const { data: me, isLoading } = useQuery({
     queryKey: ['me', token],
-    queryFn: () => api<Me>('/kukerhub/me'),
+    queryFn: ({ signal }) => api<Me>('/kukerhub/me', { signal }),
     enabled: !!token,
   })
   const accept = (t: string) => { tokenStore.set(t); setToken(t) }

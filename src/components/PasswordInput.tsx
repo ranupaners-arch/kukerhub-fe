@@ -4,10 +4,11 @@ import { useId, useState, type ReactNode } from 'react'
 import { useI18n } from '../i18n'
 
 /** Password field with a show/hide toggle, sama seperti routerku-fe. */
-export function PasswordInput({ label, value, onChange, description, error, autoComplete = 'current-password', minLength, required = true, placeholder }: {
+export function PasswordInput({ label, value, onChange, name, description, error, autoComplete = 'current-password', minLength, required = true, placeholder }: {
   label: string
-  value: string
-  onChange: (value: string) => void
+  value?: string
+  onChange?: (value: string) => void
+  name?: string
   description?: ReactNode
   error?: ReactNode
   autoComplete?: 'current-password' | 'new-password'
@@ -30,8 +31,9 @@ export function PasswordInput({ label, value, onChange, description, error, auto
           required={required}
           minLength={minLength}
           placeholder={placeholder}
+          name={name}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={onChange ? (e) => onChange(e.target.value) : undefined}
           className="w-full pr-10"
         />
         <button

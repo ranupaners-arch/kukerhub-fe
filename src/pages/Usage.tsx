@@ -1,12 +1,12 @@
-import { Loader, Text } from '@cloudflare/kumo'
+import {Text} from '@cloudflare/kumo'
 import { useQuery } from '@tanstack/react-query'
-import { ErrorBanner, PageHeader, Panel, QuotaMeter, UsageChart } from '../components/ui'
+import { ErrorBanner, PageHeader, Panel, QuotaMeter, UsageChart, PageSkeleton } from '../components/ui'
 import { api, type UsageService } from '../lib/api'
 import { rp } from '../lib/format'
 
 export default function Usage() {
-  const { data, error, isLoading } = useQuery({ queryKey: ['kukerhub-usage'], queryFn: () => api<{ services: UsageService[] }>('/kukerhub/usage') })
-  if (isLoading) return <div className="grid min-h-[40vh] place-items-center"><Loader size="lg" /></div>
+  const { data, error, isLoading } = useQuery({ queryKey: ['kukerhub-usage'], queryFn: ({ signal }) => api<{ services: UsageService[] }>('/kukerhub/usage', { signal }) })
+  if (isLoading) return <PageSkeleton />
   if (error || !data) return <ErrorBanner error={error ?? new Error('Data tidak tersedia')} />
   return (
     <>

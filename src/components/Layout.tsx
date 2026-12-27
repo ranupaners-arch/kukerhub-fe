@@ -1,4 +1,4 @@
-import { Breadcrumbs, Button, DropdownMenu, Loader, Sidebar, useSidebar } from '@cloudflare/kumo'
+import {Breadcrumbs, Button, DropdownMenu, Sidebar, useSidebar} from '@cloudflare/kumo'
 import {
   CaretDownIcon, ChartLineUpIcon, CreditCardIcon, GearIcon, GlobeIcon, HardDrivesIcon,
   LifebuoyIcon, ListIcon, MoonIcon, PlusCircleIcon, ShareNetworkIcon, SquaresFourIcon, SunIcon, SignOutIcon, TranslateIcon, UserCircleIcon, WalletIcon,
@@ -8,7 +8,8 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { LANGS, useI18n, type Lang, type MessageKey } from '../i18n'
 import { useAuth } from '../lib/auth'
 import { useColorMode } from '../lib/theme'
-import { Logo } from './ui'
+import { Logo, PageSkeleton } from './ui'
+import { prefetchRoute } from '../lib/prefetch'
 import { AuthInfoPanel } from './AuthInfoPanel'
 import { AuthLogo } from './AuthCard'
 
@@ -83,7 +84,7 @@ function UserMenu() {
 }
 
 function PageLoader() {
-  return <div className="grid min-h-[40vh] place-items-center"><Loader size="lg" /></div>
+  return <PageSkeleton />
 }
 
 export function AuthLayout() {
@@ -185,7 +186,7 @@ export function AppLayout() {
                   <Sidebar.GroupLabel>{t(g.label)}</Sidebar.GroupLabel>
                   <Sidebar.Menu>
                     {g.items.map((item) => (
-                      <Sidebar.MenuButton key={item.to} href={item.to} icon={item.icon} tooltip={t(item.label)} active={isActive(pathname, item.to)}>
+                      <Sidebar.MenuButton key={item.to} href={item.to} icon={item.icon} tooltip={t(item.label)} active={isActive(pathname, item.to)} onMouseEnter={() => prefetchRoute(item.to)} onFocus={() => prefetchRoute(item.to)}>
                         {t(item.label)}
                       </Sidebar.MenuButton>
                     ))}

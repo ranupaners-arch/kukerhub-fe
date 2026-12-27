@@ -1,14 +1,14 @@
-import { Button, Loader, Text } from '@cloudflare/kumo'
+import {Button, Text} from '@cloudflare/kumo'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { ErrorBanner, PageHeader, Panel, StatCard, StatusBadge } from '../components/ui'
+import { ErrorBanner, PageHeader, Panel, StatCard, StatusBadge, PageSkeleton } from '../components/ui'
 import { api, type Affiliate as AffiliateData } from '../lib/api'
 import { rp, tgl } from '../lib/format'
 
 export default function Affiliate() {
   const [copied, setCopied] = useState(false)
-  const { data, error, isLoading } = useQuery({ queryKey: ['kukerhub-affiliate'], queryFn: () => api<AffiliateData>('/kukerhub/affiliate') })
-  if (isLoading) return <div className="grid min-h-[40vh] place-items-center"><Loader size="lg" /></div>
+  const { data, error, isLoading } = useQuery({ queryKey: ['kukerhub-affiliate'], queryFn: ({ signal }) => api<AffiliateData>('/kukerhub/affiliate', { signal }) })
+  if (isLoading) return <PageSkeleton />
   if (error || !data) return <ErrorBanner error={error ?? new Error('Data tidak tersedia')} />
   const copy = async () => { await navigator.clipboard.writeText(data.link).catch(() => {}); setCopied(true) }
   return (

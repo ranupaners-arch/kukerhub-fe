@@ -1,15 +1,15 @@
-import { Button, Loader, Text } from '@cloudflare/kumo'
+import {Button, Text} from '@cloudflare/kumo'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ErrorBanner, PageHeader, Panel, StatusBadge } from '../components/ui'
+import { ErrorBanner, PageHeader, Panel, StatusBadge, PageSkeleton } from '../components/ui'
 import { api, type Domain, type Service } from '../lib/api'
 import { tgl } from '../lib/format'
 import { ServiceCard } from './shared'
 
-const Loading = () => <div className="grid min-h-[40vh] place-items-center"><Loader size="lg" /></div>
+const Loading = () => <PageSkeleton />
 
 export function Services() {
-  const { data, error, isLoading } = useQuery({ queryKey: ['kukerhub-services'], queryFn: () => api<{ items: Service[] }>('/kukerhub/services') })
+  const { data, error, isLoading } = useQuery({ queryKey: ['kukerhub-services'], queryFn: ({ signal }) => api<{ items: Service[] }>('/kukerhub/services', { signal }) })
   if (isLoading) return <Loading />
   if (error || !data) return <ErrorBanner error={error ?? new Error('Data tidak tersedia')} />
   return (
@@ -24,7 +24,7 @@ export function Services() {
 }
 
 export function Domains() {
-  const { data, error, isLoading } = useQuery({ queryKey: ['kukerhub-domains'], queryFn: () => api<{ items: Domain[] }>('/kukerhub/domains') })
+  const { data, error, isLoading } = useQuery({ queryKey: ['kukerhub-domains'], queryFn: ({ signal }) => api<{ items: Domain[] }>('/kukerhub/domains', { signal }) })
   if (isLoading) return <Loading />
   if (error || !data) return <ErrorBanner error={error ?? new Error('Data tidak tersedia')} />
   return (

@@ -1,9 +1,9 @@
-import { Button, Input, Loader, Select, Text } from '@cloudflare/kumo'
+import {Button, Input, Select, Text} from '@cloudflare/kumo'
 import { CheckCircleIcon } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ErrorBanner, PageHeader, Panel } from '../components/ui'
+import { ErrorBanner, PageHeader, Panel, PageSkeleton } from '../components/ui'
 import { api, post, type CatalogType, type OrderResult, type Plan, type ServiceType } from '../lib/api'
 import { rp } from '../lib/format'
 import { QrisButton } from './shared'
@@ -14,7 +14,7 @@ export default function Order() {
   const qc = useQueryClient()
   const { data, error, isLoading } = useQuery({
     queryKey: ['kukerhub-catalog'],
-    queryFn: () => api<{ types: CatalogType[]; plans: Plan[] }>('/kukerhub/catalog'),
+    queryFn: ({ signal }) => api<{ types: CatalogType[]; plans: Plan[] }>('/kukerhub/catalog', { signal }),
   })
   const [step, setStep] = useState(0)
   const [type, setType] = useState<ServiceType>('hosting')
@@ -32,10 +32,10 @@ export default function Order() {
     mutationFn: () => post<OrderResult>('/kukerhub/orders', {
       type, plan_id: plan!.id, domain: domain.trim().toLowerCase(), label: label.trim(), months: Number(months),
     }),
-    onSuccess: (r) => { setResult(r); setStep(3); qc.invalidateQueries() },
+    onSuccess: (r) => { setResult(r); setStep(3); qc.invalidateQueries({ queryKey: ['kukerhub-services'] }); qc.invalidateQueries({ queryKey: ['kukerhub-invoices'] }); qc.invalidateQueries({ queryKey: ['kukerhub-dashboard'] }) },
   })
 
-  if (isLoading) return <div className="grid min-h-[40vh] place-items-center"><Loader size="lg" /></div>
+  if (isLoading) return <PageSkeleton />
   if (error || !data) return <ErrorBanner error={error ?? new Error('Katalog tidak tersedia')} />
 
   const submit = (e: FormEvent) => { e.preventDefault(); order.mutate() }

@@ -1,7 +1,7 @@
-import { Button, Input, Loader, Text } from '@cloudflare/kumo'
+import {Button, Input, Text} from '@cloudflare/kumo'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { ErrorBanner, PageHeader, Panel, StatCard } from '../components/ui'
+import { ErrorBanner, PageHeader, Panel, StatCard, PageSkeleton } from '../components/ui'
 import { api, post, type QrisResult, type Wallet as WalletData } from '../lib/api'
 import { rp, tgl } from '../lib/format'
 
@@ -9,7 +9,7 @@ export default function Wallet() {
   const qc = useQueryClient()
   const [amount, setAmount] = useState('50000')
   const [note, setNote] = useState('')
-  const { data, error, isLoading } = useQuery({ queryKey: ['kukerhub-wallet'], queryFn: () => api<WalletData>('/kukerhub/wallet') })
+  const { data, error, isLoading } = useQuery({ queryKey: ['kukerhub-wallet'], queryFn: ({ signal }) => api<WalletData>('/kukerhub/wallet', { signal }) })
   const topup = useMutation({
     mutationFn: () => post<QrisResult>('/kukerhub/wallet/topup', { amount_rupiah: Number(amount) }),
     onSuccess: (r) => {
@@ -20,7 +20,7 @@ export default function Wallet() {
     },
     onError: (e) => setNote(e instanceof Error ? e.message : 'Top up gagal.'),
   })
-  if (isLoading) return <div className="grid min-h-[40vh] place-items-center"><Loader size="lg" /></div>
+  if (isLoading) return <PageSkeleton />
   if (error || !data) return <ErrorBanner error={error ?? new Error('Data tidak tersedia')} />
   const submit = (e: FormEvent) => { e.preventDefault(); topup.mutate() }
   return (

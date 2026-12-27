@@ -1,15 +1,15 @@
-import { Button, Loader, Text } from '@cloudflare/kumo'
+import {Button, Text} from '@cloudflare/kumo'
 import { CreditCardIcon, GlobeIcon, HardDrivesIcon, LifebuoyIcon, WalletIcon } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { ErrorBanner, PageHeader, Panel, QuotaMeter, StatCard, UsageChart } from '../components/ui'
+import { ErrorBanner, PageHeader, Panel, QuotaMeter, StatCard, UsageChart, PageSkeleton } from '../components/ui'
 import { api, type Dashboard } from '../lib/api'
 import { rp, tgl } from '../lib/format'
 import { InvoiceTable, ServiceCard } from './shared'
 
 export default function Overview() {
-  const { data, error, isLoading } = useQuery({ queryKey: ['kukerhub-dashboard'], queryFn: () => api<Dashboard>('/kukerhub/dashboard') })
-  if (isLoading) return <div className="grid min-h-[40vh] place-items-center"><Loader size="lg" /></div>
+  const { data, error, isLoading } = useQuery({ queryKey: ['kukerhub-dashboard'], queryFn: ({ signal }) => api<Dashboard>('/kukerhub/dashboard', { signal }) })
+  if (isLoading) return <PageSkeleton />
   if (error || !data) return <ErrorBanner error={error ?? new Error('Data tidak tersedia')} />
   const main = data.usage.services[0]
   return (

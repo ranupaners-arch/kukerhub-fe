@@ -1,54 +1,49 @@
 import { Button, Input, Text } from '@cloudflare/kumo'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useActionState, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { PasswordInput } from '../components/PasswordInput'
 import { TwoFactorPanel } from '../components/TwoFactor'
 import { ErrorBanner, PageHeader, Panel } from '../components/ui'
 import { api, del, post, put } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { tglPanjang } from '../lib/format'
 import { listPasskeys, passkeySupported, registerPasskey } from '../lib/passkey'
 import { useColorMode } from '../lib/theme'
 
-const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 
 function ProfilePanel() {
   const { me } = useAuth()
   const qc = useQueryClient()
   const [name, setName] = useState(me?.name ?? '')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<unknown>(null)
-  const [saved, setSaved] = useState(false)
+  const [state, submit, busy] = useActionState<{ error: unknown; saved: boolean }, FormData>(
+    async (_prev, formData) => {
+      try {
+        const res = await put<{ name: string }>('/kukerhub/me/profile', { name: String(formData.get('name') ?? '') })
+        setName(res.name)
+        await qc.invalidateQueries({ queryKey: ['me'] })
+        return { error: null, saved: true }
+      } catch (err) {
+        return { error: err, saved: false }
+      }
+    },
+    { error: null, saved: false },
+  )
   if (!me) return null
   const dirty = name.trim() !== me.name
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    setBusy(true)
-    setError(null)
-    try {
-      const res = await put<{ name: string }>('/kukerhub/me/profile', { name })
-      setName(res.name)
-      setSaved(true)
-      await qc.invalidateQueries({ queryKey: ['me'] })
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
-  }
   return (
     <Panel title="Profil">
-      <form onSubmit={submit} className="space-y-4">
+      <form action={submit} className="space-y-4">
         <div className="grid items-start gap-4 md:grid-cols-2">
-          <Input label="Nama" value={name} maxLength={80} onChange={(e) => { setName(e.target.value); setSaved(false) }} placeholder="Nama kamu" />
+          <Input label="Nama" name="name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Nama kamu" />
           <Input label="Email" value={me.email} disabled description="Email tidak bisa diubah." />
         </div>
         <Text variant="secondary" size="sm">
-          {[me.created_at && `Bergabung ${fmtDate(me.created_at)}`, me.google_linked && 'Terhubung dengan Google'].filter(Boolean).join(' · ')}
+          {[me.created_at && `Bergabung ${tglPanjang(me.created_at)}`, me.google_linked && 'Terhubung dengan Google'].filter(Boolean).join(' · ')}
         </Text>
-        <ErrorBanner error={error} />
+        <ErrorBanner error={state.error} />
         <div className="flex items-center justify-end gap-3">
-          {saved && <Text variant="secondary" size="sm">Tersimpan.</Text>}
+          {state.saved && !dirty && <Text variant="secondary" size="sm">Tersimpan.</Text>}
           <Button type="submit" variant="primary" loading={busy} disabled={!dirty}>Simpan</Button>
         </div>
       </form>
@@ -58,12 +53,23 @@ function ProfilePanel() {
 
 function PasswordPanel() {
   const { me, acceptToken } = useAuth()
-  const [current, setCurrent] = useState('')
-  const [next, setNext] = useState('')
-  const [confirm, setConfirm] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<unknown>(null)
-  const [done, setDone] = useState(false)
+  const [state, submit, busy] = useActionState<{ error: unknown; done: boolean }, FormData>(
+    async (_prev, formData) => {
+      const next = String(formData.get('new_password') ?? '')
+      if (next !== String(formData.get('confirm_password') ?? '')) return { error: new Error('Password tidak sama.'), done: false }
+      try {
+        const res = await post<{ token: string }>('/kukerhub/me/password', {
+          current_password: String(formData.get('current_password') ?? ''),
+          new_password: next,
+        })
+        acceptToken(res.token)
+        return { error: null, done: true }
+      } catch (err) {
+        return { error: err, done: false }
+      }
+    },
+    { error: null, done: false },
+  )
   if (!me) return null
   if (!me.has_password) {
     return (
@@ -72,37 +78,19 @@ function PasswordPanel() {
       </Panel>
     )
   }
-  const mismatch = confirm.length > 0 && confirm !== next
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    setBusy(true)
-    setError(null)
-    try {
-      const res = await post<{ token: string }>('/kukerhub/me/password', { current_password: current, new_password: next })
-      acceptToken(res.token)
-      setCurrent('')
-      setNext('')
-      setConfirm('')
-      setDone(true)
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
-  }
   return (
     <Panel title="Password">
-      <form onSubmit={submit} className="space-y-4">
+      <form action={submit} className="space-y-4">
         <div className="grid items-start gap-4 md:grid-cols-3">
-          <PasswordInput label="Password saat ini" autoComplete="current-password" required value={current} onChange={setCurrent} />
-          <PasswordInput label="Password baru" autoComplete="new-password" required minLength={8} value={next} onChange={setNext} description="Minimal 8 karakter" />
-          <PasswordInput label="Ulangi password baru" autoComplete="new-password" required value={confirm} onChange={setConfirm} error={mismatch ? 'Password tidak sama.' : undefined} />
+          <PasswordInput label="Password saat ini" name="current_password" autoComplete="current-password" required />
+          <PasswordInput label="Password baru" name="new_password" autoComplete="new-password" required minLength={8} description="Minimal 8 karakter" />
+          <PasswordInput label="Ulangi password baru" name="confirm_password" autoComplete="new-password" required />
         </div>
         <Text variant="secondary" size="sm">Sesi di perangkat lain akan dikeluarkan.</Text>
-        <ErrorBanner error={error} />
+        <ErrorBanner error={state.error} />
         <div className="flex items-center justify-end gap-3">
-          {done && <Text variant="secondary" size="sm">Password diganti.</Text>}
-          <Button type="submit" variant="primary" loading={busy} disabled={!current || next.length < 8 || next !== confirm}>Ganti password</Button>
+          {state.done && <Text variant="secondary" size="sm">Password diganti.</Text>}
+          <Button type="submit" variant="primary" loading={busy}>Ganti password</Button>
         </div>
       </form>
     </Panel>
@@ -158,8 +146,8 @@ function PasskeyPanel() {
             <span>
               {p.name}
               <span className="block text-kumo-subtle">
-                Terdaftar {fmtDate(p.created_at)}
-                {p.last_used_at ? ` · terakhir dipakai ${fmtDate(p.last_used_at)}` : ''}
+                Terdaftar {tglPanjang(p.created_at)}
+                {p.last_used_at ? ` · terakhir dipakai ${tglPanjang(p.last_used_at)}` : ''}
                 {p.backed_up ? ' · tersinkron' : ''}
               </span>
             </span>
@@ -183,7 +171,7 @@ function PasskeyPanel() {
 
 function SessionsPanel() {
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: ['sessions'], queryFn: () => api<{ items: Session[] }>('/kukerhub/me/sessions') })
+  const { data } = useQuery({ queryKey: ['sessions'], queryFn: ({ signal }) => api<{ items: Session[] }>('/kukerhub/me/sessions', { signal }) })
   const [busy, setBusy] = useState(false)
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true)
@@ -200,9 +188,9 @@ function SessionsPanel() {
         {(data?.items ?? []).map((s) => (
           <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <span>
-              Masuk {fmtDate(s.created_at)}
+              Masuk {tglPanjang(s.created_at)}
               {s.current && <span className="ml-2 font-medium text-kumo-brand">Perangkat ini</span>}
-              <span className="block text-kumo-subtle">Berakhir {fmtDate(s.expires_at)}</span>
+              <span className="block text-kumo-subtle">Berakhir {tglPanjang(s.expires_at)}</span>
             </span>
             {!s.current && (
               <Button variant="secondary" size="sm" loading={busy} onClick={() => act(() => del(`/kukerhub/me/sessions/${s.id}`))}>Keluarkan</Button>
@@ -224,7 +212,7 @@ interface Prefs { low_balance_alert: boolean; low_balance_threshold_nano: number
 function NotificationsPanel() {
   const { me } = useAuth()
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: ['notifications'], queryFn: () => api<Prefs>('/kukerhub/me/notifications') })
+  const { data } = useQuery({ queryKey: ['notifications'], queryFn: ({ signal }) => api<Prefs>('/kukerhub/me/notifications', { signal }) })
   const [busy, setBusy] = useState(false)
   const toggle = async () => {
     if (!data) return
