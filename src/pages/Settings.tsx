@@ -7,6 +7,7 @@ import { TwoFactorPanel } from '../components/TwoFactor'
 import { ErrorBanner, PageHeader, Panel } from '../components/ui'
 import { api, del, post, put } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { LANGS, useI18n } from '../i18n'
 import { tglPanjang } from '../lib/format'
 import { listPasskeys, passkeySupported, registerPasskey } from '../lib/passkey'
 import { useColorMode } from '../lib/theme'
@@ -240,11 +241,13 @@ function NotificationsPanel() {
 
 function AppearancePanel() {
   const { mode, toggle } = useColorMode()
+  const { lang, t } = useI18n()
+  const langLabel = LANGS.find((l) => l.value === lang)?.label ?? lang
   return (
-    <Panel title="Tampilan">
+    <Panel title={t('settings.appearance')}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Text variant="secondary" size="sm">Tema {mode === 'dark' ? 'gelap' : 'terang'} · Bahasa Indonesia</Text>
-        <Button variant="secondary" onClick={toggle}>Ganti ke {mode === 'dark' ? 'terang' : 'gelap'}</Button>
+        <Text variant="secondary" size="sm">{t(mode === 'dark' ? 'settings.themeDark' : 'settings.themeLight')} · {langLabel}</Text>
+        <Button variant="secondary" onClick={toggle}>{t(mode === 'dark' ? 'settings.switchLight' : 'settings.switchDark')}</Button>
       </div>
     </Panel>
   )

@@ -45,7 +45,14 @@ function PasskeyButton({ onMfa, onError }: { onMfa: (token: string, setup: boole
   const { acceptToken } = useAuth()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
-  if (!passkeySupported()) return null
+  if (!passkeySupported()) return (
+    <div className="space-y-2">
+      <Button type="button" variant="secondary" className="w-full justify-center" icon={<PasskeyIcon />} disabled>
+        {t('auth.passkey')}
+      </Button>
+      <div className="text-center"><Text variant="secondary" size="sm">{t('auth.passkeyUnsupported')}</Text></div>
+    </div>
+  )
   return (
     <Button
       type="button"
@@ -137,7 +144,7 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       </div>
 
       {oauthErrorText && <Banner variant="error" icon={<WarningCircleIcon weight="fill" />} description={oauthErrorText} />}
-      {isLogin && params.get('registered') && <Banner variant="default" description="Email ini sudah terdaftar dan terverifikasi. Masuk dengan akun yang sudah ada, atau reset password bila lupa." />}
+      {isLogin && params.get('registered') && <Banner variant="default" description={t('auth.registeredBanner')} />}
 
       <div className="space-y-4">
         {isLoading ? (
@@ -158,7 +165,7 @@ function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             {showEmailForm && (
               <form onSubmit={submit} className="space-y-4">
                 {!isLogin && <Input label={t('auth.name')} value={name} onChange={(e) => setName(e.target.value)} required={false} />}
-                <Input label={t('auth.email')} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="kamu@contoh.com" />
+                <Input label={t('auth.email')} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} />
                 <PasswordInput
                   label={t('auth.password')}
                   autoComplete={isLogin ? 'current-password' : 'new-password'}
@@ -218,9 +225,9 @@ export function ForgotPassword() {
         <Banner variant="default" description={t('forgot.sent')} />
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <Input label={t('auth.email')} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="kamu@contoh.com" />
+          <Input label={t('auth.email')} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} />
           <ErrorBanner error={error} />
-          <Button type="submit" variant="primary" loading={busy} className="w-full justify-center">Kirim tautan reset</Button>
+          <Button type="submit" variant="primary" loading={busy} className="w-full justify-center">{t('forgot.submit')}</Button>
         </form>
       )}
     </AuthCard>
@@ -229,6 +236,7 @@ export function ForgotPassword() {
 
 /** Landing setelah login Google: backend menaruh token sesi di fragment URL. */
 export function AuthCallback() {
+  const { t } = useI18n()
   const { acceptToken, me, loading } = useAuth()
   const navigate = useNavigate()
   const [hash] = useState(() => {
@@ -263,7 +271,7 @@ export function AuthCallback() {
   return (
     <div className="flex flex-col items-center gap-3 py-24">
       <Loader size="lg" />
-      <Text variant="secondary">Sedang masuk…</Text>
+      <Text variant="secondary">{t('auth.signingIn')}</Text>
     </div>
   )
 }
@@ -338,7 +346,7 @@ export function VerifyEmail() {
       </div>
       {resent && <Banner variant="default" description={t('verify.resent')} />}
       <form onSubmit={submit} className="space-y-4">
-        <Input label={t('auth.email')} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="kamu@contoh.com" />
+        <Input label={t('auth.email')} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} />
         <Input label={t('verify.code')} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="123456" />
         <ErrorBanner error={error} />
         <Button type="submit" variant="primary" loading={busy} className="w-full justify-center">{t('verify.submit')}</Button>
@@ -388,25 +396,17 @@ export function ResetPassword() {
 
 /** Halaman privasi/ketentuan dasar KukerHub. */
 export function Legal({ kind }: { kind: 'privacy' | 'terms' }) {
+  const { t } = useI18n()
   const privacy = kind === 'privacy'
+  const paragraphs = privacy
+    ? [t('legal.privacy1'), t('legal.privacy2'), t('legal.privacy3')]
+    : [t('legal.terms1'), t('legal.terms2'), t('legal.terms3')]
   return (
     <AuthCard>
-      <div className="space-y-3 text-sm">
-        <Text variant="heading" as="h1">{privacy ? 'Kebijakan Privasi' : 'Ketentuan Layanan'}</Text>
-        {privacy ? (
-          <>
-            <p>KukerHub menyimpan data akun (nama, email), layanan, tagihan, saldo, tiket dukungan, dan metadata pemakaian container (CPU, bandwidth, storage).</p>
-            <p>Data dipakai untuk menjalankan layanan, penagihan, dukungan, dan pencegahan penyalahgunaan. Data tidak dijual. Akun bisa dihapus dari halaman Pengaturan.</p>
-            <p>Pertanyaan soal data pribadi: hubungi dukungan lewat halaman Support di dashboard.</p>
-          </>
-        ) : (
-          <>
-            <p>Hosting dan VPS KukerHub berjalan sebagai container dengan limit CPU/RAM, port khusus di IP bersama (NAT), bukan IP publik sendiri dan bukan mesin virtual.</p>
-            <p>Layanan aktif setelah tagihan lunas. Jatuh tempo dihitung sejak aktivasi; layanan lewat jatuh tempo dapat di-suspend sampai diperpanjang. Reinstall dan terminate menghapus data layanan.</p>
-            <p>Selama pembayaran berlabel sandbox, transaksi adalah uji coba dan bukan pembayaran uang asli. Penyalahgunaan layanan dapat menyebabkan suspend atau terminate.</p>
-          </>
-        )}
-        <Link href="/login">Kembali masuk</Link>
+      <div className="space-y-3 text-sm text-kumo-default">
+        <Text variant="heading" size="lg" as="h1">{privacy ? t('legal.privacyTitle') : t('legal.termsTitle')}</Text>
+        {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        <Link href="/login">{t('legal.backToLogin')}</Link>
       </div>
     </AuthCard>
   )
