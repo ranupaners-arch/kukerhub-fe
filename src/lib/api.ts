@@ -42,6 +42,7 @@ export interface UsageService {
   storage: { used_gb: number; quota_gb: number }
   cpu_percent: number
   series: { period: string; bandwidth_gb: number }[]
+  billing?: { base_rupiah: number; overage_gb: number; overage_rupiah: number; total_rupiah: number } | null
 }
 export interface Dashboard {
   customer: Me
@@ -64,7 +65,7 @@ export interface Affiliate {
   pending_rupiah: number; paid_rupiah: number
   referrals: { id: string; customer: string; service: string; commission_rupiah: number; status: string; created_at: string }[]
 }
-export interface ServiceActionResult { ok: boolean; message: string }
+export interface ServiceActionResult { ok: boolean; executed?: boolean; status?: string; message: string }
 export interface QrisResult { configured: boolean; reused: boolean; environment: string; payment_link_url: string | null; amount_rupiah: number; message?: string }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {

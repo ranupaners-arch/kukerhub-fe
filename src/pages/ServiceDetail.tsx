@@ -1,5 +1,5 @@
 import { Button, Loader, Text } from '@cloudflare/kumo'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ErrorBanner, PageHeader, Panel, QuotaMeter, StatusBadge } from '../components/ui'
@@ -22,9 +22,10 @@ export default function ServiceDetail() {
   const [note, setNote] = useState('')
   const services = useQuery({ queryKey: ['kukerhub-services'], queryFn: () => api<{ items: Service[] }>('/kukerhub/services') })
   const usage = useQuery({ queryKey: ['kukerhub-usage'], queryFn: () => api<{ services: UsageService[] }>('/kukerhub/usage') })
+  const qc = useQueryClient()
   const act = useMutation({
     mutationFn: (action: string) => post<ServiceActionResult>(`/kukerhub/services/${id}/actions`, { action }),
-    onSuccess: (r) => setNote(r.message),
+    onSuccess: (r) => { setNote(r.message); qc.invalidateQueries({ queryKey: ['kukerhub-services'] }); qc.invalidateQueries({ queryKey: ['kukerhub-usage'] }) },
     onError: (e) => setNote(e instanceof Error ? e.message : 'Aksi gagal.'),
   })
   if (services.isLoading) return <div className="grid min-h-[40vh] place-items-center"><Loader size="lg" /></div>
@@ -45,6 +46,7 @@ export default function ServiceDetail() {
         description={`${TYPE_LABEL[s.type] ?? s.type} · ${s.plan?.name ?? ''}`}
         actions={<><StatusBadge status={s.status} /><Link to="/services"><Button variant="secondary">Semua layanan</Button></Link></>}
       />
+      {s.status === 'provisioning_failed' && <Panel><Text variant="secondary">Provisioning gagal, coba provisioning ulang atau buat tiket.</Text></Panel>}
       {s.status === 'pending' && <Panel><Text variant="secondary">Layanan aktif setelah tagihan lunas. <Link className="text-kumo-link underline" to="/billing">Bayar tagihan</Link></Text></Panel>}
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         <Panel title="Akses layanan">
@@ -103,7 +105,11 @@ export default function ServiceDetail() {
               {isVps && <Button variant="secondary" loading={act.isPending} onClick={() => act.mutate('console')}>Console</Button>}
               {isVps && <Button variant="secondary" loading={act.isPending} onClick={() => confirm('reset-password', 'Reset password server? Password lama tidak berlaku lagi.')}>Reset password</Button>}
               {isVps && <Button variant="ghost" loading={act.isPending} onClick={() => confirm('reinstall', 'Reinstall menghapus semua data di server. Lanjutkan?')}>Reinstall OS</Button>}
-              {!isVps && s.panel_url && <a href={s.panel_url} target="_blank" rel="noreferrer"><Button variant="primary">Buka panel hosting</Button></a>}
+              {!isVps && s.panel_url && <a href={s.panel_url} target="_blank" rel="noreferrer"><Button variant="primary">Buka situs</Button></a>}
+              {s.status === 'active' && <Button variant="secondary" loading={act.isPending} onClick={() => confirm('suspend', 'Suspend layanan? Container berhenti, data tetap ada.')}>Suspend</Button>}
+              {s.status === 'suspended' && <Button variant="primary" loading={act.isPending} onClick={() => act.mutate('unsuspend')}>Unsuspend</Button>}
+              {s.status === 'provisioning_failed' && <Button variant="primary" loading={act.isPending} onClick={() => act.mutate('provision')}>Provisioning ulang</Button>}
+              {s.status !== 'terminated' && s.status !== 'pending' && <Button variant="ghost" loading={act.isPending} onClick={() => confirm('terminate', 'Terminate menghapus container dan semua data layanan. Lanjutkan?')}>Terminate</Button>}
               <Link to="/support"><Button variant="ghost">Buat tiket</Button></Link>
             </div>
             {note && <p className="mt-3 text-sm text-kumo-subtle">{note}</p>}

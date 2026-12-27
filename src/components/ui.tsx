@@ -71,6 +71,8 @@ const STATUS: Record<string, { label: string; variant: 'success' | 'warning' | '
   stopped: { label: 'Berhenti', variant: 'neutral' },
   expired: { label: 'Kedaluwarsa', variant: 'error' },
   closed: { label: 'Selesai', variant: 'neutral' },
+  terminated: { label: 'Dihentikan', variant: 'neutral' },
+  provisioning_failed: { label: 'Provisioning gagal', variant: 'error' },
 }
 export function StatusBadge({ status }: { status: string }) {
   const s = STATUS[status] ?? { label: status, variant: 'neutral' as const }
