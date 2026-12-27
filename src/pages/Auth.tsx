@@ -386,3 +386,29 @@ export function ResetPassword() {
     </AuthCard>
   )
 }
+
+/** Halaman privasi/ketentuan dasar KukerHub. */
+export function Legal({ kind }: { kind: 'privacy' | 'terms' }) {
+  const privacy = kind === 'privacy'
+  return (
+    <AuthCard>
+      <div className="space-y-3 text-sm">
+        <Text variant="heading" as="h1">{privacy ? 'Kebijakan Privasi' : 'Ketentuan Layanan'}</Text>
+        {privacy ? (
+          <>
+            <p>KukerHub menyimpan data akun (nama, email), layanan, tagihan, saldo, tiket dukungan, dan metadata pemakaian container (CPU, bandwidth, storage).</p>
+            <p>Data dipakai untuk menjalankan layanan, penagihan, dukungan, dan pencegahan penyalahgunaan. Data tidak dijual. Akun bisa dihapus dari halaman Pengaturan.</p>
+            <p>Pertanyaan soal data pribadi: hubungi dukungan lewat halaman Support di dashboard.</p>
+          </>
+        ) : (
+          <>
+            <p>Hosting dan VPS KukerHub berjalan sebagai container dengan limit CPU/RAM, port khusus di IP bersama (NAT), bukan IP publik sendiri dan bukan mesin virtual.</p>
+            <p>Layanan aktif setelah tagihan lunas. Jatuh tempo dihitung sejak aktivasi; layanan lewat jatuh tempo dapat di-suspend sampai diperpanjang. Reinstall dan terminate menghapus data layanan.</p>
+            <p>Selama pembayaran berlabel sandbox, transaksi adalah uji coba dan bukan pembayaran uang asli. Penyalahgunaan layanan dapat menyebabkan suspend atau terminate.</p>
+          </>
+        )}
+        <Link href="/login">Kembali masuk</Link>
+      </div>
+    </AuthCard>
+  )
+}

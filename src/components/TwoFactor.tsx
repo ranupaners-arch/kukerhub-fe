@@ -226,6 +226,11 @@ export function TwoFactorPanel() {
               <li>{t('mfa.step2', { account: setup.account })}</li>
               <li>{t('mfa.step3')}</li>
             </ol>
+            {setup.qr_svg && (
+              <div className="flex justify-center">
+                <img src={`data:image/svg+xml;utf8,${encodeURIComponent(setup.qr_svg)}`} alt="QR authenticator" className="size-48 rounded-lg bg-white p-2" />
+              </div>
+            )}
             <div className="space-y-1 text-center">
               <Text variant="secondary" size="xs">{t('mfa.manualKey')}</Text>
               <ClipboardText text={setup.secret} />

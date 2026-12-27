@@ -13,10 +13,6 @@ import { I18nProvider } from './i18n/index.tsx'
 const refParam = new URLSearchParams(window.location.search).get('ref')
 if (refParam) sessionStorage.setItem('kukerhub.ref', refParam)
 
-// Simpan kode referral ?ref= sampai pendaftaran selesai.
-const refParam = new URLSearchParams(window.location.search).get('ref')
-if (refParam) sessionStorage.setItem('kukerhub.ref', refParam)
-
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 })

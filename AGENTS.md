@@ -9,7 +9,7 @@ Repo ini dashboard pelanggan **KukerHub**: pesan hosting / VPS NAT / VPS reguler
 | `src/pages/` | Halaman: Ringkasan, Pesan Layanan, Layanan Saya, Detail Layanan, Domain, Kuota & Pemakaian, Tagihan, Saldo, Afiliasi, Tiket Support, Pengaturan, Auth |
 | `src/components/Layout.tsx` | Shell sidebar + header, menu KukerHub |
 | `src/components/ui.tsx` | Logo, header halaman, panel, badge status, meter kuota, grafik pemakaian |
-| `src/lib/api.ts` | Klien API `/api/kukerhub/*` + data contoh mode demo (`?demo=1`) |
+| `src/lib/api.ts` | Klien API `/api/kukerhub/*` (tanpa data contoh/demo) |
 | `src/lib/auth.tsx` | Sesi pelanggan (token di localStorage `kukerhub.token`) |
 | `src/styles/kukerhub.css` | Token tema |
 | `functions/api/` | Proxy `/api` untuk Cloudflare Pages |
