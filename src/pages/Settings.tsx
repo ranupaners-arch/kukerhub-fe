@@ -285,7 +285,7 @@ function DeletePanel() {
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <Text variant="secondary" size="sm">Tindakan ini tidak bisa dibatalkan. Layanan aktif dan saldo tidak kembali.</Text>
+          <Text variant="secondary" size="sm">Tindakan ini tidak bisa dibatalkan. Terminate layanan aktif dulu. Saldo yang tersisa hangus dan tidak kembali.</Text>
           <div className="grid items-start gap-4 md:grid-cols-2">
             {me.has_password && <PasswordInput label="Password" autoComplete="current-password" required value={password} onChange={setPassword} />}
             {me.mfa_enabled && <Input label="Kode authenticator" required autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="123 456" />}
